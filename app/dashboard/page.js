@@ -1,13 +1,11 @@
 'use client'
-import Eye from '../components/Eye'
+import ProfileAvatar from '../components/ProfileAvatar'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { getSessionUser, supabase } from '../lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import Image from 'next/image'
 import { CATEGORIES, CATEGORY_OPTIONS, matchesWork, visibleCategory, doiApiPath, isValidDoi, normalizeDoi, categoryFromCrossrefType } from '../lib/works'
 import { categoryFromOrcidType, findSiteMatch, orcidUrl } from '../lib/orcid'
-import { useSignedUrls, openWorkFile } from '../lib/files'
 import { storagePath } from '../lib/filePath'
 import DoiLink from '../components/DoiLink'
 import OrcidWorks from '../components/OrcidWorks'
@@ -41,7 +39,6 @@ export default function Dashboard() {
   const [doiError, setDoiError] = useState(false)
   const fileInputRef = useRef(null)
   const lastHydratedDoi = useRef('')
-  const resolveFileUrl = useSignedUrls([profile?.avatar_url])
 
   const fetchWorks = useCallback(async (userId) => {
     const { data, error } = await supabase
@@ -67,13 +64,6 @@ export default function Dashboard() {
     setProfile(data)
   }, [])
 
-  const handleOpenFile = async (work) => {
-    try {
-      await openWorkFile(work.file_url, work.file_name)
-    } catch (err) {
-      alert(err.message)
-    }
-  }
 
   const handleAvatarUpload = async (file) => {
     if (!file || !user) return
@@ -374,16 +364,7 @@ export default function Dashboard() {
             
             {/* Avatar */}
             <div className="relative mx-auto w-20 h-20 mb-3">
-              {profile?.avatar_url ? (
-                <Image src={resolveFileUrl(profile.avatar_url)} alt="Profil avatari" width={80} height={80} className="w-20 h-20 rounded-full object-cover mx-auto" />
-              ) : (
-                <button type="button" aria-label="Profil rasmini tanlash" title="Rasm tanlash" onClick={() => document.getElementById('avatar-file')?.click()}
-                  className="group relative grid size-20 place-items-center overflow-hidden rounded-full bg-[#263e51] text-xl font-semibold text-white ring-2 ring-slate-200 ring-offset-2 transition hover:bg-blue-600">
-                  <span className="absolute inset-1 rounded-full border border-dashed border-white/40 transition-transform duration-500 group-hover:rotate-90 motion-reduce:transition-none" />
-                  <span className="group-hover:hidden">{(profile?.full_name || user?.email?.split('@')[0] || 'AW').trim().split(/\s+/).slice(0,2).map(word => word[0]).join('').toUpperCase()}</span>
-                  <span className="hidden text-xs group-hover:block">Rasm tanlash</span>
-                </button>
-              )}
+              <ProfileAvatar url={profile?.avatar_url} editable />
               <label className="absolute bottom-0 right-0 bg-blue-600 text-white rounded-full w-7 h-7 flex items-center justify-center cursor-pointer hover:bg-blue-700 text-sm" title="Avatar yuklash">
                 <span aria-hidden="true">＋</span>
                 <span className="sr-only">Avatar yuklash</span>
@@ -672,7 +653,7 @@ export default function Dashboard() {
               <div key={work.id} className="bg-white rounded-xl shadow px-5 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 py-3">
                 <div>
                   {visibleCategory(work.category_id) && <span className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full mb-2 inline-block">{visibleCategory(work.category_id)}</span>}
-                  <h3 className="font-semibold text-gray-900">{work.title}</h3>
+                  <h3 className="font-semibold text-gray-900"><Link href={`/works/${work.id}`} className="hover:underline">{work.title}</Link></h3>
                   {work.description && <p className="text-sm text-gray-700 border border-blue-200 mt-1 px-2 py-1"> {work.description}</p>}
                   {work.authors && <p className="text-xs text-gray-600 mt-2">{work.authors}</p>}
                   {(work.journal || work.doi) && (
@@ -701,11 +682,7 @@ export default function Dashboard() {
                     </button>
                   </div>
                   <div className="flex flex-col gap-2 items-end">
-                    {work.file_url ? (
-                      <button type="button" onClick={() => handleOpenFile(work)} aria-label="Hujjatni ko‘rish" title="Ko‘rish" className="grid size-11 shrink-0 place-items-center rounded-lg text-blue-700 hover:bg-blue-100"><Eye /></button>
-                    ) : (
-                      <span className="border border-gray-200 px-3 py-1.5 text-xs text-gray-400 whitespace-nowrap">Fayl yuklanmagan</span>
-                    )}
+
                     <button onClick={() => handleDelete(work)} className="flex items-center gap-1 bg-red-50 text-red-500 border border-red-200 px-3 py-1.5 rounded-lg text-sm hover:bg-red-100 transition whitespace-nowrap">🗑 O&apos;chirish</button>
                   </div>
                 </div>

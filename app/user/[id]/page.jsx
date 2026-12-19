@@ -1,14 +1,13 @@
 'use client'
-import Eye from '../../components/Eye'
+import ProfileAvatar from '../../components/ProfileAvatar'
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
 import { CATEGORIES, matchesWork, visibleCategory } from '../../lib/works'
-import { openWorkFile } from '../../lib/files'
 import DoiLink from '../../components/DoiLink'
 
-const PROFILE_COLUMNS = 'id,full_name,university'
+const PROFILE_COLUMNS = 'id,full_name,university,avatar_url'
 const WORK_COLUMNS = 'id,user_id,title,authors,category_id,journal,doi,file_url,file_name,created_at'
 
 export default function UserProfile() {
@@ -58,14 +57,6 @@ export default function UserProfile() {
     }
   }, [id])
 
-  const handleOpenFile = async (event, work) => {
-    event.stopPropagation()
-    try {
-      await openWorkFile(work.file_url, work.file_name)
-    } catch (err) {
-      alert(err.message)
-    }
-  }
 
   const filtered = works.filter(w => matchesWork(w, { search, category }))
 
@@ -80,6 +71,7 @@ export default function UserProfile() {
       <div className="max-w-5xl mx-auto p-6 flex flex-col lg:flex-row gap-6 items-start">
         <div className="w-full lg:w-64 flex-shrink-0">
           <div className="bg-white rounded-xl shadow p-6 lg:sticky lg:top-6">
+            {profile && <div className="mb-4"><ProfileAvatar url={profile.avatar_url} /></div>}
             <h2 className="font-bold text-center text-lg mb-1">{profile?.full_name || "Noma'lum"}</h2>
             {profile?.university && <p className="text-sm text-gray-500 text-center mb-1">{profile.university}</p>}
 
@@ -134,12 +126,7 @@ export default function UserProfile() {
                         </div>
                       )}
                     </div>
-                    {work.file_url ? (
-                      <button type="button" onClick={e => handleOpenFile(e, work)}
-                        aria-label="Hujjatni ko‘rish" title="Ko‘rish" className="grid size-11 shrink-0 place-items-center rounded-lg text-blue-700 hover:bg-blue-100"><Eye /></button>
-                    ) : (
-                      <span className="border border-gray-200 px-3 py-2 text-xs text-gray-400 whitespace-nowrap">Fayl yo&apos;q</span>
-                    )}
+
                   </div>
                 </div>
               ))}

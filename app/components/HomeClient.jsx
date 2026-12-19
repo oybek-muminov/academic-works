@@ -105,7 +105,7 @@ export default function HomeClient({ works = [], initialError = false }) {
                     )}
                   </div>
                   <div className="flex flex-col gap-2 items-end flex-shrink-0">
-                    {work.file_url ? (
+                    {expandedId === work.id && (work.file_url ? (
                       <button
                         type="button"
                         onClick={() => handleOpenFile(work)}
@@ -114,7 +114,7 @@ export default function HomeClient({ works = [], initialError = false }) {
                       </button>
                     ) : (
                       <span className="border border-gray-200 px-4 py-2 text-xs text-gray-400 whitespace-nowrap">Fayl yo&apos;q</span>
-                    )}
+                    ))}
 
                   </div>
                 </div>
