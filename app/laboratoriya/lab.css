@@ -29,7 +29,7 @@
 .lab .worker h1,.lab .heading h1{margin:0 0 6px;font-size:clamp(20px,3vw,25px);letter-spacing:-.4px}
 .lab .worker p,.lab .heading p{color:#617481}
 .lab .worker a{white-space:nowrap;background:white;border:1px solid #d8e1e7;padding:8px 12px}
-.lab .heading select{width:auto;max-width:100%;font-size:13px;margin:12px 0 0;color:#285663;background:#e7f1f0;border-color:#cadee0}
+
 .lab .tasks{border-left:3px solid #558790;background:#f9fcfc}
 .lab .tasks p,.lab .notes article p{white-space:pre-wrap;line-height:1.65;margin:5px 0}
 .lab .notes article{border-top:1px solid #e4e9ec;padding:14px 0 4px;margin-top:10px}
@@ -71,3 +71,13 @@
  .lab .doc svg{width:28px;height:28px;padding:5px}
  .lab input,.lab textarea{font-size:16px}
 }
+
+.lab .deleteWork{float:right;color:#973e3e}
+.lab .deleteWork:hover{background:#fff1ef}
+.lab .team,.lab .heading~form{clear:both}
+.lab .readyBar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 0}
+.lab .readyBar label,.lab .readyBadge{display:inline-flex;align-items:center;gap:9px;padding:10px 12px;border-radius:9px;font-weight:600;color:#36566d;background:#e8eef2}
+.lab .readyBar input{width:18px;height:18px;accent-color:#116658}
+.lab .readyBar .checked,.lab .readyBadge{color:#126154;background:#dbf2eb}
+.lab .readyBadge{padding:3px 8px;margin-left:8px}
+.lab .readyBar label:has(:disabled){cursor:default;color:#657684}

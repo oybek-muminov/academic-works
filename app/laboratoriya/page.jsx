@@ -22,7 +22,6 @@ import {doiApiPath,normalizeDoi} from '../lib/works'
 import {namesInOrder,matches} from '../components/Authors'
 import './lab.css'
 
-const labels={draft:'Qoralama',started:'Boshlangan',in_progress:'Jarayonda',final_edit:'Yakunlash',submitted:'Jurnalga yuborilgan',returned:'Qaytarilgan',accepted:'Qabul qilingan'}
 const group=s=>s==='draft'?1:['submitted','accepted'].includes(s)?2:0
 async function result(query){const {data,error}=await query;if(error)throw error;return data}
 function action(op,j){return result(db.rpc('lab_action',{op,j}))}
@@ -100,6 +99,7 @@ export default function Laboratory(){
     return <div className="line" key={e.id}><div className="doc"><Mark name="file"/><div>{f.filename}<small>{name(f.actor)} · {e.body||f.body} {f.created_at!==f.updated_at&&f.actor!==uid?' · Yangilangan':''}</small></div></div>
     <details className="options"><summary aria-label="Fayl amallari"><Mark name="more"/></summary>
     {[false,true].map(download=><button key={String(download)} onClick={()=>{const win=window.open('','_blank');if(win)win.opener=null;result(bucket.createSignedUrl(f.path,600,download?{download:f.filename}:{})).then(r=>{if(win)win.location.replace(r.signedUrl);else location.assign(r.signedUrl)}).catch(err=>{win?.close();warn(err.message)})}}>{download?'Yuklab olish':'Ko‘rish'}</button>)}
+    {kind==='final'&&<button onClick={()=>{if(window.confirm('Yakuniy ro‘yxatdan chiqarilsinmi? Fayl yuklagan odamning maydonida qoladi.'))save(()=>action('unfinal',{id,source:e.id}))}}>Yakuniy ro‘yxatdan chiqarish</button>}
     {f.actor===uid&&<label>Almashtirish<input type="file" accept={formats} onChange={ev=>{const file=ev.target.files[0];if(file)save(()=>upload([file],id,f.kind,f.body,f.id))}}/></label>}
     {member&&<form onSubmit={ev=>{ev.preventDefault();const data=new FormData(ev.currentTarget);const target=data.get('to');save(()=>action('add',{id,kind:target?'forward':'shared',body:data.get('body'),target:target||null,source:f.id}))}}>
     <select name="to">{!lines.some(x=>x.kind==='shared'&&x.source_id===f.id)&&<option value="">Umumiy fayllarga qo‘shish</option>}{team.filter(u=>u!==uid).map(u=><option key={u} value={u}>{name(u)}ga uzatish</option>)}</select><input name="body" placeholder="Izoh"/><button>Ulashish</button></form>}
@@ -122,7 +122,7 @@ export default function Laboratory(){
  <h2>Ishtirokchilar</h2>{people.filter(x=>x.id!==uid).map(x=><label key={x.id}><input type="checkbox" name="members" value={x.id} defaultChecked={p?.members.includes(x.id)}/> {x.full_name} · {x.university}</label>)}
  <button>{p?'Saqlash':'Qoralama'}</button>{(!p||p.status==='draft')&&<button className="primary" value="start">Yuborish</button>}</form>
  :!p?<><nav>{['Jarayonda','Qoralamalar','Yuborilganlar'].map((t,i)=><button key={t} aria-pressed={tab===i} onClick={()=>switchTab(i)}>{t}</button>)}</nav>
- <section className="papers">{rows.filter(x=>group(x.status)===tab).map(x=><button className="row" key={x.id} onClick={()=>open(x.id)}><Mark name="file"/><span>{x.title}<small>{labels[x.status]} · {name(x.owner_id)}</small></span><Mark name="next"/></button>)}
+ <section className="papers">{rows.filter(x=>group(x.status)===tab).map(x=><button className="row" key={x.id} onClick={()=>open(x.id)}><Mark name="file"/><span>{x.title}<small>{name(x.owner_id)}{x.ready&&<strong className="readyBadge">Yuborishga tayyor</strong>}</small></span><Mark name="next"/></button>)}
  {!rows.some(x=>group(x.status)===tab)&&<div className="blank"><Mark name="folder"/>{['Hozircha ish yo‘q','Qoralamalar yo‘q','Yuborilgan ishlar yo‘q'][tab]}</div>}</section><button className="row create" onClick={()=>open('new')}><Mark name="plus"/> Yangi ish</button></>
  :member?<div key={member}>
  <div className="worker"><div><h1>{member===uid?'Ish maydoni':name(member)}</h1><p>{p.title}</p></div><Link href={'/user/'+member}>Ombor <Mark name="external"/></Link></div>
@@ -134,13 +134,20 @@ export default function Laboratory(){
  {message('note',member,'Izoh yozing')}
  {lines.filter(x=>['note','forward'].includes(x.kind)&&(x.target===member||x.actor===member)).map(x=><article key={x.id}><strong>{name(x.actor)}</strong><time>{new Date(x.created_at).toLocaleString('uz-UZ',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</time><p>{x.body}</p>{x.source_id&&<button onClick={()=>visit(lines.find(y=>y.id===x.source_id)?.actor||'')}>Faylga o‘tish</button>}</article>)}</section></div>
  :<><div className="heading"><h1>{p.title}</h1><p>{p.journal}</p>
- {p.status!=='draft'&&<select aria-label="Holat" value={p.status} onChange={ev=>{const status=ev.target.value;save(async()=>{await action('status',{id,status});switchTab(group(status))})}}>{Object.entries(labels).filter(([s])=>s!=='draft').map(([s,l])=><option key={s} value={s}>{l}</option>)}</select>}</div>
- {p.status==='accepted'?<Publish key={id} {...{p,people,uid,save}} done={()=>{open('');switchTab(2)}}/>:<>
+ </div>
+ {mine&&<button className="deleteWork" onClick={()=>{if(window.confirm('«'+p.title+'» ishi barcha ishtirokchilarning Laboratoriyasidan o‘chirilsinmi?'))save(async()=>{await action('delete',{id});open('')})}}><Mark name="trash"/> Ishni o‘chirish</button>}
+ {group(p.status)===2&&<button onClick={()=>save(async()=>{await action('reopen',{id});switchTab(0)})}>Ishga qaytarish</button>}
+ {group(p.status)===2?<Publish key={id} {...{p,people,uid,save}} done={()=>{open('');switchTab(2)}}/>:<>
  {mine?<button onClick={()=>edit(true)}><Mark name="edit"/> Tahrirlash</button>:<details><summary>Taklif kiritish</summary>{message('title',p.owner_id,'Maqola nomi')}{message('journal',p.owner_id,'Jurnal')}</details>}
  {mine&&lines.filter(x=>['title','journal'].includes(x.kind)).map(x=><p key={x.id}>{name(x.actor)} · {x.body} <button onClick={()=>save(()=>action('edit',{...p,[x.kind]:x.body}))}>Tanlash</button></p>)}
  <section className="team"><h2><Mark name="people"/>Ishtirokchilar</h2><details><summary>{name(p.owner_id)}</summary><p>{p.note}</p><Link href={'/user/'+p.owner_id}>Ombor <Mark name="external"/></Link></details>
  {p.members.map(u=><button key={u} className="row" onClick={()=>visit(u)}>{u===uid?<><Mark name="upload"/> Yuklash</>:name(u)} {lines.some(x=>x.actor===u&&x.kind==='file')?<span className="dot" title="Fayl yuklangan"/>:null}<Mark name="next"/></button>)}</section>
- {files('file',p.owner_id)}{p.status==='final_edit'&&files('final')}</>}</>}
+ {files('file',p.owner_id)}{group(p.status)===0&&<>
+ {files('final')}
+ <div className="readyBar">
+ <label className={p.ready?'checked':''}><input type="checkbox" checked={p.ready} disabled={!p.ready&&!lines.some(x=>x.kind==='final')} onChange={ev=>{const checked=ev.target.checked;save(()=>action('ready',{id,ready:checked}))}}/>Yuborishga tayyor</label>
+ {p.ready?<button className="primary" onClick={()=>{if(window.confirm('Maqola jurnalga yuborildimi? Ish «Yuborilganlar» bo‘limiga o‘tadi.'))save(async()=>{await action('submit',{id});switchTab(2);open('')})}}>Jurnalga yuborildi</button>:!lines.some(x=>x.kind==='final')&&<small>Avval yakuniy faylni yuklang.</small>}
+ </div></>}</>}</>}
  </>}</fieldset></main></>
 }
 
