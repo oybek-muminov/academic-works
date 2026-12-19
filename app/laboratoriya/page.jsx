@@ -8,6 +8,19 @@ function validate(list){
   if(!file.size)throw Error(file.name+' — fayl bo‘sh.')
  }
 }
+function positionActions(panel){
+ const rect=panel.previousElementSibling.getBoundingClientRect()
+ const above=rect.top>window.innerHeight-rect.bottom && window.innerHeight-rect.bottom<340
+ Object.assign(panel.style,{
+   right:Math.max(12,window.innerWidth-rect.right)+'px',
+   top:above?'auto':rect.bottom+4+'px',
+   bottom:above?window.innerHeight-rect.top+4+'px':'auto',
+   maxHeight:Math.max(100,(above?rect.top:window.innerHeight-rect.bottom)-16)+'px'
+ })
+}
+function closeActions(event){
+ event.currentTarget.closest('[popover]')?.hidePopover()
+}
 function Picker({required=false}){
  const [names,setNames]=useState([])
  return <label className="picker"><Mark name="upload"/><strong>{names.length?names.length+' ta fayl tanlandi':'Fayllarni tanlash'}</strong>
@@ -53,6 +66,12 @@ export default function Laboratory(){
    return ()=>{alive=false;sub.data.subscription.unsubscribe()}
  },[router])
  useEffect(()=>{
+  const dismiss=()=>document.querySelector('.lab .fileActions:popover-open')?.hidePopover()
+  window.addEventListener('scroll',dismiss)
+  window.addEventListener('resize',dismiss)
+  return ()=>{window.removeEventListener('scroll',dismiss);window.removeEventListener('resize',dismiss)}
+ },[])
+ useEffect(()=>{
   if(!uid)return
   const run=()=>refresh().catch(e=>warn(e.message))
   run();const timer=setInterval(run,15000);return ()=>clearInterval(timer)
@@ -97,13 +116,15 @@ export default function Laboratory(){
     const f=e.source_id?lines.find(x=>x.id===e.source_id):e
     if(!f)return null
     return <div className="line" key={e.id}><div className="doc"><Mark name="file"/><div>{f.filename}<small>{name(f.actor)} · {e.body||f.body} {f.created_at!==f.updated_at&&f.actor!==uid?' · Yangilangan':''}</small></div></div>
-    <details className="options"><summary aria-label="Fayl amallari"><Mark name="more"/></summary>
-    {[false,true].map(download=><button key={String(download)} onClick={()=>{const win=window.open('','_blank');if(win)win.opener=null;result(bucket.createSignedUrl(f.path,600,download?{download:f.filename}:{})).then(r=>{if(win)win.location.replace(r.signedUrl);else location.assign(r.signedUrl)}).catch(err=>{win?.close();warn(err.message)})}}>{download?'Yuklab olish':'Ko‘rish'}</button>)}
-    {kind==='final'&&<button onClick={()=>{if(window.confirm('Yakuniy ro‘yxatdan chiqarilsinmi? Fayl yuklagan odamning maydonida qoladi.'))save(()=>action('unfinal',{id,source:e.id}))}}>Yakuniy ro‘yxatdan chiqarish</button>}
-    {f.actor===uid&&<label>Almashtirish<input type="file" accept={formats} onChange={ev=>{const file=ev.target.files[0];if(file)save(()=>upload([file],id,f.kind,f.body,f.id))}}/></label>}
-    {member&&<form onSubmit={ev=>{ev.preventDefault();const data=new FormData(ev.currentTarget);const target=data.get('to');save(()=>action('add',{id,kind:target?'forward':'shared',body:data.get('body'),target:target||null,source:f.id}))}}>
-    <select name="to">{!lines.some(x=>x.kind==='shared'&&x.source_id===f.id)&&<option value="">Umumiy fayllarga qo‘shish</option>}{team.filter(u=>u!==uid).map(u=><option key={u} value={u}>{name(u)}ga uzatish</option>)}</select><input name="body" placeholder="Izoh"/><button>Ulashish</button></form>}
-    </details></div>
+    <button type="button" className="fileMore" onClick={ev=>positionActions(ev.currentTarget.nextElementSibling)} aria-label={'Fayl amallari: '+f.filename} popoverTarget={'actions-'+kind+'-'+e.id}><Mark name="more"/></button>
+    <div className="fileActions" id={'actions-'+kind+'-'+e.id} popover="auto">
+    {[false,true].map(download=><button key={String(download)} onClick={event=>{closeActions(event);const win=window.open('','_blank');if(win)win.opener=null;result(bucket.createSignedUrl(f.path,600,download?{download:f.filename}:{})).then(r=>{if(win)win.location.replace(r.signedUrl);else location.assign(r.signedUrl)}).catch(err=>{win?.close();warn(err.message)})}}>{download?'Yuklab olish':'Ko‘rish'}</button>)}
+    {kind==='final'&&<button onClick={event=>{closeActions(event);if(window.confirm('Yakuniy ro‘yxatdan chiqarilsinmi? Fayl yuklagan odamning maydonida qoladi.'))save(()=>action('unfinal',{id,source:e.id}))}}>Yakuniy ro‘yxatdan chiqarish</button>}
+    {f.actor===uid&&<><button type="button" onClick={ev=>ev.currentTarget.nextElementSibling.click()}>Almashtirish</button>
+    <input hidden type="file" accept={formats} onChange={ev=>{const file=ev.target.files[0];ev.target.value='';closeActions(ev);if(file)save(()=>upload([file],id,f.kind,f.body,f.id))}}/></>}
+    {member&&<details><summary>Ulashish</summary><form onSubmit={ev=>{ev.preventDefault();closeActions(ev);const data=new FormData(ev.currentTarget);const target=data.get('to');save(()=>action('add',{id,kind:target?'forward':'shared',body:data.get('body'),target:target||null,source:f.id}))}}>
+    <select name="to">{!lines.some(x=>x.kind==='shared'&&x.source_id===f.id)&&<option value="">Umumiy fayllarga qo‘shish</option>}{team.filter(u=>u!==uid).map(u=><option key={u} value={u}>{name(u)}ga uzatish</option>)}</select><input name="body" placeholder="Izoh"/><button>Ulashish</button></form></details>}
+    </div></div>
   })}
   {can&&<details className="add"><summary><Mark name="plus"/> Fayl qo‘shish</summary><form onSubmit={ev=>{ev.preventDefault();const form=ev.currentTarget,data=new FormData(form);save(async()=>{await upload(data.getAll('files'),id,kind,data.get('body'));form.reset();nextBatch(v=>v+1)})}}><Picker required key={batch}/><input name="body" placeholder="Qisqa izoh"/><button>Yuklash</button></form></details>}</section>
  }

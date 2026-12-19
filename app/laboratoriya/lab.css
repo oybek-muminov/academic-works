@@ -14,7 +14,7 @@
 .lab small{display:block;font-size:12px;color:#60717e;font-weight:400;margin-top:5px}
 .lab input:not([type=checkbox]),.lab textarea,.lab select{border:1px solid #cfd9e0;background:white;border-radius:6px;width:100%;padding:10px;min-width:0;margin:4px 0}
 .lab .line{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
-.lab .line details[open]{grid-column:1/-1}
+
 .lab [role=alert]{background:#fff0eb;color:#8d3220;padding:12px;position:sticky;top:0;z-index:1}
 .lab fieldset:disabled{opacity:.65}
 .lab label{cursor:pointer}
@@ -47,16 +47,16 @@
 .lab .create:hover,.lab .primary:hover{background:#3c6279}
 .lab summary{display:flex;align-items:center;gap:7px;list-style:none}
 .lab summary::-webkit-details-marker{display:none}
-.lab summary:not(.options summary):after{content:'';height:7px;width:7px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg);margin-left:auto;margin-right:5px}
-.lab details[open]>summary:not(.options summary):after{transform:rotate(225deg)}
+.lab summary:after{content:'';height:7px;width:7px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg);margin-left:auto;margin-right:5px}
+.lab details[open]>summary:after{transform:rotate(225deg)}
 .lab .add summary{background:#f4f7f9;border:1px dashed #c3d2db;padding:11px 14px}
 .lab .add form{padding:0;border:0;box-shadow:none}
 .lab .picker{position:relative;justify-content:center;flex-direction:column;padding:18px 10px;border:1px dashed #afc5ce;border-radius:10px;background:#f7fafb;color:#36566d;text-align:center;gap:4px;overflow:hidden}
 .lab .picker input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%;margin:0}
 .lab .picker:focus-within,.lab .picker:hover{outline:2px solid #779cae}
-.lab .options[open]{background:#f6f8fa;padding:8px;border-radius:9px}
-.lab .options[open] summary{justify-content:flex-end}
-.lab .options label{display:block;padding:8px}
+
+
+
 .lab [role=alert]{justify-content:space-between;border-radius:9px;z-index:3}
 .lab button,.lab summary,.lab input,.lab .row{transition:background-color .15s,border-color .15s}
 .lab .row:not(.create):hover,.lab .add summary:hover{background:#eef5f7}
@@ -81,3 +81,10 @@
 .lab .readyBar .checked,.lab .readyBadge{color:#126154;background:#dbf2eb}
 .lab .readyBadge{padding:3px 8px;margin-left:8px}
 .lab .readyBar label:has(:disabled){cursor:default;color:#657684}
+
+.lab .fileMore{display:grid;place-items:center;width:40px;height:40px}
+.lab .fileMore:focus-visible{outline:2px solid #38747d}
+.lab .fileActions{position:fixed;inset:auto;margin:0;width:min(248px,calc(100vw - 24px));box-sizing:border-box;padding:5px;border:1px solid #dbe4ea;border-radius:12px;background:white;color:#24333f;box-shadow:0 8px 26px #19354a24;overflow:auto;overscroll-behavior:contain}
+.lab .fileActions button,.lab .fileActions summary{width:100%;text-align:left;padding:11px 12px;font-size:14px}
+.lab .fileActions form:not(.compose){margin:0;padding:6px;border:0;box-shadow:none;gap:4px}
+.lab .fileActions form button{background:#eaf2f4;text-align:center}
