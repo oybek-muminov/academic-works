@@ -58,18 +58,18 @@ export default function HomeClient({ works = [], initialError = false }) {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <header className="bg-blue-600 shadow-sm px-6 py-4">
-        <div className="max-w-4xl mx-auto">
+      <header className="bg-[#24333f] px-4 py-5 sm:px-6">
+        <div className="max-w-[850px] mx-auto">
           <div className="flex justify-between items-center gap-3 mb-3 flex-wrap">
-            <h1 className="text-2xl font-bold text-white">
+            <h1 className="text-xl font-semibold text-white">
               <Link href="/" className="hover:underline">Ilmiy ishlar bazasi</Link>
             </h1>
             <div className="flex items-center gap-2 flex-shrink-0">
-              <Link href="/davriy-jadval" className="border border-white text-white px-3 py-2 rounded-lg text-sm hover:bg-blue-700">
-                Davriy jadval
+              <Link href={user ? '/laboratoriya' : '/login?next=laboratoriya'} className="border border-white text-white px-3 py-2 rounded-lg text-sm hover:bg-blue-700">
+                Laboratoriya
               </Link>
               {user ? (
-                <Link href="/dashboard" className="bg-white text-blue-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-50">Dashboard</Link>
+                <Link href="/dashboard" className="bg-white text-blue-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-50">Kabinet</Link>
               ) : (
                 <Link href="/login" className="bg-white text-blue-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-50">Kirish</Link>
               )}
@@ -81,23 +81,23 @@ export default function HomeClient({ works = [], initialError = false }) {
             placeholder="Maqola nomi yoki muallif ismi bo'yicha qidirish..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full px-4 py-2 border border-blue-400 rounded-xl outline-none focus:border-white bg-white bg-opacity-90 text-gray-700"
+            className="w-full px-4 py-2 border border-blue-400 rounded-lg outline-none focus:border-white bg-white bg-opacity-90 text-gray-700"
           />
         </div>
       </header>
 
-      <div className="max-w-4xl mx-auto p-6">
+      <div className="max-w-[850px] mx-auto px-4 py-6 sm:px-6">
         <div className="flex gap-2 mb-6 flex-wrap">
           {CATEGORIES.map((cat, i) => (
             <button key={i} onClick={() => setCategory(i)} aria-pressed={category === i}
-              className={`px-4 py-2 rounded-full text-sm font-medium transition ${category === i ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-100 shadow-sm'}`}>
+              className={`px-4 py-2 rounded-md text-sm font-medium transition ${category === i ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-100 shadow-sm'}`}>
               {cat}
             </button>
           ))}
         </div>
 
         {initialError && (
-          <div className="bg-red-50 text-red-600 text-sm rounded-xl p-4 mb-4">
+          <div className="bg-red-50 text-red-600 text-sm rounded-lg p-4 mb-4">
             Ishlarni yuklab bo&apos;lmadi. Qayta urinib ko&apos;ring.
           </div>
         )}
@@ -107,14 +107,14 @@ export default function HomeClient({ works = [], initialError = false }) {
             <p>Hech narsa topilmadi</p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200 bg-white">
             {filtered.map(work => (
-              <div key={work.id} className="bg-white rounded-xl shadow p-5">
+              <div key={work.id} className="bg-white p-4 sm:p-5 hover:bg-gray-50">
                 <div className="flex justify-between items-start">
                   <div className="flex-1 pr-4">
                     {visibleCategory(work.category_id) && (
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full">{visibleCategory(work.category_id)}</span>
+                        <span className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-md">{visibleCategory(work.category_id)}</span>
                       </div>
                     )}
                     <h3 className="font-semibold text-gray-800">{work.title}</h3>
@@ -148,7 +148,7 @@ export default function HomeClient({ works = [], initialError = false }) {
                 </div>
                 {expandedId === work.id && (
                   <div className="mt-3 border-t pt-3">
-                    <div className="bg-blue-50 rounded-xl p-3">
+                    <div className="bg-blue-50 rounded-lg p-3">
                       {work.id in uploaderProfiles ? (uploaderProfiles[work.id] ? (
                         <div
                           onClick={() => router.push(`/user/${work.user_id}`)}
@@ -164,10 +164,10 @@ export default function HomeClient({ works = [], initialError = false }) {
                                 alt={`${uploaderProfiles[work.id].full_name || 'Foydalanuvchi'} avatari`}
                                 width={32}
                                 height={32}
-                                className="w-8 h-8 rounded-full object-cover"
+                                className="w-8 h-8 rounded-md object-cover"
                               />
                             ) : (
-                              <div className="w-8 h-8 bg-blue-200 rounded-full flex items-center justify-center text-blue-700 font-bold text-sm">
+                              <div className="w-8 h-8 bg-blue-200 rounded-md flex items-center justify-center text-blue-700 font-bold text-sm">
                                 {uploaderProfiles[work.id]?.full_name ? uploaderProfiles[work.id].full_name[0].toUpperCase() : '?'}
                               </div>
                             )}

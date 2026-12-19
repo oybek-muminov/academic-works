@@ -51,6 +51,8 @@ export default function LoginPage() {
   }
 
   const handleSubmit = async () => {
+    const lab = new URLSearchParams(window.location.search).get('next') === 'laboratoriya'
+    const destination = lab ? '/laboratoriya' : '/dashboard'
     setLoading(true)
     clearMessages()
 
@@ -63,7 +65,7 @@ export default function LoginPage() {
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
-        options: { emailRedirectTo: `${window.location.origin}/login` },
+        options: { emailRedirectTo: `${window.location.origin}/login${lab ? '?next=laboratoriya' : ''}` },
       })
       if (error) {
         setError(error.message)
@@ -78,7 +80,7 @@ export default function LoginPage() {
         return
       }
 
-      router.push('/dashboard')
+      router.replace(destination)
     } else {
       const loginEmail = await getEmailForLogin(email)
       if (!loginEmail) {
@@ -89,7 +91,7 @@ export default function LoginPage() {
 
       const { error } = await supabase.auth.signInWithPassword({ email: loginEmail, password })
       if (error) setError('Email/username yoki parol xato!')
-      else router.push('/dashboard')
+      else router.replace(destination)
     }
     setLoading(false)
   }
