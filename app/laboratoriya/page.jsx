@@ -131,7 +131,8 @@ export default function Laboratory(){
  function message(kind,target,label){
   return <form className="compose" onSubmit={ev=>{ev.preventDefault();const form=ev.currentTarget;save(async()=>{await action('add',{id,kind,target,body:form.elements.body.value});form.reset()})}}><input required name="body" placeholder={label}/><button className="primary" aria-label="Yuborish"><Mark name="send"/></button></form>
  }
- const wide=p&&!editing&&!member&&group(p.status)!==2
+ const wide=p&&!editing&&group(p.status)!==2
+ const showTasks=mine||lines.some(x=>x.kind==='task'&&x.target===member)
  return <><header className="bg-[#24333f] text-white"><div className={'mx-auto flex max-w-[850px] items-center justify-between px-4 py-4'+(wide?' labWorkHeader':'')}>
  <Link href="/"><Mark name="back"/> Laboratoriya</Link><Link href="/dashboard?from=laboratoriya">Dashboard</Link></div></header>
  <main className={wide?'lab labWork':'lab'}><fieldset disabled={busy}>
@@ -148,13 +149,14 @@ export default function Laboratory(){
  {!rows.some(x=>group(x.status)===tab)&&<div className="blank"><Mark name="folder"/>{['Hozircha ish yo‘q','Qoralamalar yo‘q','Yuborilgan ishlar yo‘q'][tab]}</div>}</section><button className="row create" onClick={()=>open('new')}><Mark name="plus"/> Yangi ish</button></>
  :member?<div key={member}>
  <div className="worker"><div><h1>{member===uid?'Ish maydoni':name(member)}</h1><p>{p.title}</p></div><Link href={'/user/'+member}>Ombor <Mark name="external"/></Link></div>
- {mine||lines.some(x=>x.kind==='task'&&x.target===member)?<section className="tasks"><h2><Mark name="task"/>Topshiriq</h2>
+ <div className={showTasks?'workColumns':'workColumns withoutTasks'}>
+ {showTasks?<section className="tasks"><h2><Mark name="task"/>Topshiriq</h2>
  {lines.filter(x=>x.kind==='task'&&x.target===member).map(x=><p key={x.id}>{x.body}</p>)}
  {mine&&message('task',member,'Topshiriq yozing')}</section>:null}
  {files('file',member)}
  <section className="notes"><h2><Mark name="note"/>Izohlar</h2>
  {message('note',member,'Izoh yozing')}
- {lines.filter(x=>['note','forward'].includes(x.kind)&&(x.target===member||x.actor===member)).map(x=><article key={x.id}><strong>{name(x.actor)}</strong><time>{new Date(x.created_at).toLocaleString('uz-UZ',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</time><p>{x.body}</p>{x.source_id&&<button onClick={()=>visit(lines.find(y=>y.id===x.source_id)?.actor||'')}>Faylga o‘tish</button>}</article>)}</section></div>
+ {lines.filter(x=>['note','forward'].includes(x.kind)&&(x.target===member||x.actor===member)).map(x=><article key={x.id}><strong>{name(x.actor)}</strong><time>{new Date(x.created_at).toLocaleString('uz-UZ',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</time><p>{x.body}</p>{x.source_id&&<button onClick={()=>visit(lines.find(y=>y.id===x.source_id)?.actor||'')}>Faylga o‘tish</button>}</article>)}</section></div></div>
  :<><div className="heading"><h1>{p.title}</h1><p>{p.journal}</p>
  </div>
  {mine&&<button className="deleteWork" onClick={()=>{if(window.confirm('«'+p.title+'» ishi barcha ishtirokchilarning Laboratoriyasidan o‘chirilsinmi?'))save(async()=>{await action('delete',{id});open('')})}}><Mark name="trash"/> Ishni o‘chirish</button>}

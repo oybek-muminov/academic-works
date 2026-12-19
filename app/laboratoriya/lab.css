@@ -100,6 +100,7 @@
   gap:clamp(14px,1.5vw,22px);
   margin-top:16px;
  }
+ .lab .workColumns.withoutTasks{grid-template-columns:repeat(2,minmax(0,1fr))}
  .lab .draftColumns{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
  .lab .workColumns section{margin:0;padding:18px clamp(14px,1.4vw,20px)}
  .lab .workColumns .doc,.lab .workColumns .finalColumn{min-width:0}
