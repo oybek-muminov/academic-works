@@ -118,7 +118,7 @@ export default function HomeClient({ works = [], initialError = false }) {
 
                   </div>
                 </div>
-                {expandedId === work.id && <Authors value={work.authors} />}
+                {expandedId === work.id && <Authors workId={work.id} value={work.authors} />}
               </div>
             ))}
           </div>

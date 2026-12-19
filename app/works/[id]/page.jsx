@@ -106,7 +106,7 @@ export default function WorkDetail() {
         </div>
         <section className="rounded-lg border border-gray-200 bg-white p-5">
           <h3 className="font-semibold">Mualliflar</h3>
-          <Authors value={work.authors} />
+          <Authors workId={work.id} value={work.authors} />
         </section>
       </div>
     </div>

@@ -24,12 +24,16 @@ export default function UserProfile() {
     let active = true
 
     const fetchData = async () => {
+      if(!/^[a-f0-9-]{36}$/i.test(id)){setLoading(false);return}
+    const { data: linked } = await supabase.from('work_authors').select('work_id').eq('profile_id', id)
+    const ids = (linked || []).map(a=>a.work_id)
+    const filter = 'user_id.eq.' + id + (ids.length ? ',id.in.(' + ids.join(',') + ')' : '')
       const [profileResult, worksResult] = await Promise.all([
         supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', id).maybeSingle(),
         supabase
           .from('works')
-          .select(WORK_COLUMNS)
-          .eq('user_id', id)
+          .select(WORK_COLUMNS + ',work_authors(profile_id)')
+          .or(filter)
           .eq('is_public', true)
           .order('created_at', { ascending: false }),
       ])
@@ -46,7 +50,7 @@ export default function UserProfile() {
       if (worksResult.error) console.error('Works fetch failed:', worksResult.error)
 
       setProfile(profileResult.data)
-      setWorks(worksResult.data || [])
+      setWorks((worksResult.data || []).filter(w=>!w.work_authors?.length || w.work_authors.some(a=>a.profile_id===id)))
       setLoading(false)
     }
 

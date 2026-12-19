@@ -41,10 +41,13 @@ export default function Dashboard() {
   const lastHydratedDoi = useRef('')
 
   const fetchWorks = useCallback(async (userId) => {
+    const { data: linked } = await supabase.from('work_authors').select('work_id').eq('profile_id', userId)
+    const ids = (linked || []).map(a=>a.work_id)
+    const filter = 'user_id.eq.' + userId + (ids.length ? ',id.in.(' + ids.join(',') + ')' : '')
     const { data, error } = await supabase
       .from('works')
       .select('id,user_id,title,description,authors,category_id,is_public,file_url,file_name,doi,journal,created_at')
-      .eq('user_id', userId)
+      .or(filter)
       .order('created_at', { ascending: false })
     if (error) {
       console.error('Works fetch failed:', error)
@@ -668,7 +671,7 @@ export default function Dashboard() {
                     <span className="text-xs text-gray-600">{work.is_public ? 'Ochiq' : 'Shaxsiy'}</span>
                     <button
                       type="button"
-                      onClick={() => handleVisibilityToggle(work)}
+                      disabled={work.user_id !== user?.id} onClick={() => handleVisibilityToggle(work)}
                       role="switch"
                       aria-checked={work.is_public}
                       aria-label={`${work.title} — ${work.is_public ? 'ochiq' : 'shaxsiy'}`}
@@ -683,7 +686,7 @@ export default function Dashboard() {
                   </div>
                   <div className="flex flex-col gap-2 items-end">
 
-                    <button onClick={() => handleDelete(work)} className="flex items-center gap-1 bg-red-50 text-red-500 border border-red-200 px-3 py-1.5 rounded-lg text-sm hover:bg-red-100 transition whitespace-nowrap">🗑 O&apos;chirish</button>
+                    {work.user_id === user?.id && <button onClick={() => handleDelete(work)} className="flex items-center gap-1 bg-red-50 text-red-500 border border-red-200 px-3 py-1.5 rounded-lg text-sm hover:bg-red-100 transition whitespace-nowrap">🗑 O&apos;chirish</button>}
                   </div>
                 </div>
               </div>
