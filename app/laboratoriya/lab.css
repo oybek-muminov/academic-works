@@ -88,3 +88,21 @@
 .lab .fileActions button,.lab .fileActions summary{width:100%;text-align:left;padding:11px 12px;font-size:14px}
 .lab .fileActions form:not(.compose){margin:0;padding:6px;border:0;box-shadow:none;gap:4px}
 .lab .fileActions form button{background:#eaf2f4;text-align:center}
+
+.lab .workColumns{clear:both}
+@media (min-width:960px){
+ .labWorkHeader{max-width:1360px}
+ .lab.labWork{width:min(100%,1360px)}
+ .lab .workColumns{
+  display:grid;
+  grid-template-columns:minmax(0,0.8fr) repeat(2,minmax(0,1fr));
+  align-items:start;
+  gap:clamp(14px,1.5vw,22px);
+  margin-top:16px;
+ }
+ .lab .draftColumns{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+ .lab .workColumns section{margin:0;padding:18px clamp(14px,1.4vw,20px)}
+ .lab .workColumns .doc,.lab .workColumns .finalColumn{min-width:0}
+ .lab .workColumns .readyBar{margin-top:10px}
+ .lab .workColumns .readyBar small{margin:0}
+}

@@ -131,9 +131,10 @@ export default function Laboratory(){
  function message(kind,target,label){
   return <form className="compose" onSubmit={ev=>{ev.preventDefault();const form=ev.currentTarget;save(async()=>{await action('add',{id,kind,target,body:form.elements.body.value});form.reset()})}}><input required name="body" placeholder={label}/><button className="primary" aria-label="Yuborish"><Mark name="send"/></button></form>
  }
- return <><header className="bg-[#24333f] text-white"><div className="mx-auto flex max-w-[850px] items-center justify-between px-4 py-4">
+ const wide=p&&!editing&&!member&&group(p.status)!==2
+ return <><header className="bg-[#24333f] text-white"><div className={'mx-auto flex max-w-[850px] items-center justify-between px-4 py-4'+(wide?' labWorkHeader':'')}>
  <Link href="/"><Mark name="back"/> Laboratoriya</Link><Link href="/dashboard?from=laboratoriya">Dashboard</Link></div></header>
- <main className="lab"><fieldset disabled={busy}>
+ <main className={wide?'lab labWork':'lab'}><fieldset disabled={busy}>
  {error&&<p role="alert">{error}<button aria-label="Yopish" onClick={()=>warn("")}><Mark name="close"/></button></p>}
  {!uid||!loaded?'Yuklanmoqda…':<>
  {id&&<button onClick={()=>member?visit(''):editing&&p?edit(false):open('')}><Mark name="back"/> Ortga</button>}
@@ -161,14 +162,15 @@ export default function Laboratory(){
  {group(p.status)===2?<Publish key={id} {...{p,people,uid,save}} done={()=>{open('');switchTab(2)}}/>:<>
  {mine?<button onClick={()=>edit(true)}><Mark name="edit"/> Tahrirlash</button>:<details><summary>Taklif kiritish</summary>{message('title',p.owner_id,'Maqola nomi')}{message('journal',p.owner_id,'Jurnal')}</details>}
  {mine&&lines.filter(x=>['title','journal'].includes(x.kind)).map(x=><p key={x.id}>{name(x.actor)} · {x.body} <button onClick={()=>save(()=>action('edit',{...p,[x.kind]:x.body}))}>Tanlash</button></p>)}
+ <div className={p.status==='draft'?'workColumns draftColumns':'workColumns'}>
  <section className="team"><h2><Mark name="people"/>Ishtirokchilar</h2><details><summary>{name(p.owner_id)}</summary><p>{p.note}</p><Link href={'/user/'+p.owner_id}>Ombor <Mark name="external"/></Link></details>
  {p.members.map(u=><button key={u} className="row" onClick={()=>visit(u)}>{u===uid?<><Mark name="upload"/> Yuklash</>:name(u)} {lines.some(x=>x.actor===u&&x.kind==='file')?<span className="dot" title="Fayl yuklangan"/>:null}<Mark name="next"/></button>)}</section>
- {files('file',p.owner_id)}{group(p.status)===0&&<>
+ {files('file',p.owner_id)}{group(p.status)===0&&<div className="finalColumn">
  {files('final')}
  <div className="readyBar">
  <label className={p.ready?'checked':''}><input type="checkbox" checked={p.ready} disabled={!p.ready&&!lines.some(x=>x.kind==='final')} onChange={ev=>{const checked=ev.target.checked;save(()=>action('ready',{id,ready:checked}))}}/>Yuborishga tayyor</label>
  {p.ready?<button className="primary" onClick={()=>{if(window.confirm('Maqola jurnalga yuborildimi? Ish «Yuborilganlar» bo‘limiga o‘tadi.'))save(async()=>{await action('submit',{id});switchTab(2);open('')})}}>Jurnalga yuborildi</button>:!lines.some(x=>x.kind==='final')&&<small>Avval yakuniy faylni yuklang.</small>}
- </div></>}</>}</>}
+ </div></div>}</div></>}</>}
  </>}</fieldset></main></>
 }
 
