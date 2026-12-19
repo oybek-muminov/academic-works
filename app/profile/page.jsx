@@ -12,11 +12,11 @@ const saveErrorText = (err) => {
   return `Profil saqlanmadi: ${err.message || err.code || "noma'lum xato"}`
 }
 
-export default function ProfilePage() {  const router = useRouter()
+export default function ProfilePage() {
+  const router = useRouter()
   const [user, setUser] = useState(null)
   const [fullName, setFullName] = useState('')
   const [university, setUniversity] = useState('')
-  const [faculty, setFaculty] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [success, setSuccess] = useState(false)
@@ -34,7 +34,7 @@ export default function ProfilePage() {  const router = useRouter()
       if (!user) { router.push('/login'); return }
       setUser(user)
       const { data } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle()
-      if (data) { setFullName(data.full_name || ''); setUniversity(data.university || ''); setFaculty(data.faculty || ''); setUsername(data.username || ''); setOrcid(data.orcid || '') }
+      if (data) { setFullName(data.full_name || ''); setUniversity(data.university || ''); setUsername(data.username || ''); setOrcid(data.orcid || '') }
       setLoading(false)
     }
     getProfile()
@@ -67,7 +67,6 @@ export default function ProfilePage() {  const router = useRouter()
         id: user.id,
         full_name: fullName.trim(),
         university,
-        faculty,
         username: cleanUsername || null,
         orcid: cleanOrcid || null,
       })
@@ -111,7 +110,7 @@ export default function ProfilePage() {  const router = useRouter()
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="bg-white shadow-sm px-6 py-4 flex justify-between items-center">
-        <button onClick={() => router.push('/dashboard')} className="text-sm bg-blue-50 text-blue-600 border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition">Dashboard</button>
+        <button onClick={() => router.push(new URLSearchParams(window.location.search).get('from') === 'laboratoriya' ? '/dashboard?from=laboratoriya' : '/dashboard')} className="text-sm bg-blue-50 text-blue-600 border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition">Dashboard</button>
       </header>
       <div className="max-w-lg mx-auto p-6">
         <h2 className="text-lg font-semibold mb-6">Profil sozlamalari</h2>
@@ -124,10 +123,7 @@ export default function ProfilePage() {  const router = useRouter()
             <label className="text-sm text-gray-600 mb-1 block">Universitet</label>
             <input aria-label="Universitet" placeholder="Masalan: TATU, NUUz..." value={university} onChange={e => setUniversity(e.target.value)} className="w-full border rounded-lg p-3 outline-none focus:border-blue-500" />
           </div>
-          <div>
-            <label className="text-sm text-gray-600 mb-1 block">Fakultet</label>
-            <input aria-label="Fakultet" placeholder="Masalan: Kompyuter injiniringi" value={faculty} onChange={e => setFaculty(e.target.value)} className="w-full border rounded-lg p-3 outline-none focus:border-blue-500" />
-          </div>
+
           <div>
             <label className="text-sm text-gray-600 mb-1 block">ORCID iD (ixtiyoriy)</label>
             <input

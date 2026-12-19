@@ -1,4 +1,5 @@
 'use client'
+import Eye from '../../components/Eye'
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useRouter, useParams } from 'next/navigation'
@@ -135,9 +136,7 @@ export default function UserProfile() {
                     </div>
                     {work.file_url ? (
                       <button type="button" onClick={e => handleOpenFile(e, work)}
-                        className="bg-blue-600 text-white px-3 py-2 rounded-lg text-sm hover:bg-blue-700 whitespace-nowrap">
-                        Ko‘rish
-                      </button>
+                        aria-label="Hujjatni ko‘rish" title="Ko‘rish" className="grid size-11 shrink-0 place-items-center rounded-lg text-blue-700 hover:bg-blue-100"><Eye /></button>
                     ) : (
                       <span className="border border-gray-200 px-3 py-2 text-xs text-gray-400 whitespace-nowrap">Fayl yo&apos;q</span>
                     )}

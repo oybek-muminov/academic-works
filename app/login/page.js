@@ -1,4 +1,5 @@
 'use client'
+import Eye from '../components/Eye'
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useRouter } from 'next/navigation'
@@ -141,7 +142,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') handleSubmit() }}
-                className="w-full border rounded-lg p-3 outline-none focus:border-blue-500 pr-24"
+                className="w-full border rounded-lg p-3 outline-none focus:border-blue-500 pr-12"
               />
               <button
                 type="button"
@@ -149,7 +150,7 @@ export default function LoginPage() {
                 aria-label={showPassword ? 'Parolni yashirish' : "Parolni ko'rsatish"}
                 className="absolute right-3 top-3 text-gray-500 hover:text-gray-600 text-sm"
               >
-                {showPassword ? 'Yashirish' : 'Ko‘rsatish'}
+                <Eye hidden={showPassword} />
               </button>
             </div>
           )}

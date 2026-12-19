@@ -1,4 +1,5 @@
 'use client'
+import Eye from '../components/Eye'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { getSessionUser, supabase } from '../lib/supabase'
 import { useRouter } from 'next/navigation'
@@ -60,7 +61,7 @@ export default function Dashboard() {
   const fetchProfile = useCallback(async (userId) => {
     const { data } = await supabase
       .from('profiles')
-      .select('id,full_name,username,university,faculty,avatar_url,orcid')
+      .select('id,full_name,username,university,avatar_url,orcid')
       .eq('id', userId)
       .maybeSingle()
     setProfile(data)
@@ -361,7 +362,7 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="bg-white shadow-sm px-6 py-4 flex justify-between items-center">
-        <Link href="/" className="text-xl font-bold text-blue-600">Academic Works</Link>
+        <button className="text-sm font-medium text-blue-700" onClick={() => router.push(new URLSearchParams(window.location.search).get('from') === 'laboratoriya' ? '/laboratoriya' : '/')}>← Ortga</button>
         <div className="flex gap-3 items-center">
           <button onClick={handleLogout} className="text-sm bg-red-50 text-red-500 border border-red-200 px-3 py-1.5 rounded-lg hover:bg-red-100 transition">Chiqish</button>
         </div>
@@ -376,14 +377,17 @@ export default function Dashboard() {
               {profile?.avatar_url ? (
                 <Image src={resolveFileUrl(profile.avatar_url)} alt="Profil avatari" width={80} height={80} className="w-20 h-20 rounded-full object-cover mx-auto" />
               ) : (
-                <div className="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-3xl mx-auto">
-                  {profile?.full_name ? profile.full_name[0].toUpperCase() : user?.email?.[0].toUpperCase()}
-                </div>
+                <button type="button" aria-label="Profil rasmini tanlash" title="Rasm tanlash" onClick={() => document.getElementById('avatar-file')?.click()}
+                  className="group relative grid size-20 place-items-center overflow-hidden rounded-full bg-[#263e51] text-xl font-semibold text-white ring-2 ring-slate-200 ring-offset-2 transition hover:bg-blue-600">
+                  <span className="absolute inset-1 rounded-full border border-dashed border-white/40 transition-transform duration-500 group-hover:rotate-90 motion-reduce:transition-none" />
+                  <span className="group-hover:hidden">{(profile?.full_name || user?.email?.split('@')[0] || 'AW').trim().split(/\s+/).slice(0,2).map(word => word[0]).join('').toUpperCase()}</span>
+                  <span className="hidden text-xs group-hover:block">Rasm tanlash</span>
+                </button>
               )}
               <label className="absolute bottom-0 right-0 bg-blue-600 text-white rounded-full w-7 h-7 flex items-center justify-center cursor-pointer hover:bg-blue-700 text-sm" title="Avatar yuklash">
-                <span aria-hidden="true">📷</span>
+                <span aria-hidden="true">＋</span>
                 <span className="sr-only">Avatar yuklash</span>
-                <input type="file" accept="image/*" className="hidden" onChange={e => { if(e.target.files[0]) handleAvatarUpload(e.target.files[0]) }} />
+                <input id="avatar-file" type="file" accept="image/*" className="hidden" onChange={e => { if(e.target.files[0]) handleAvatarUpload(e.target.files[0]) }} />
               </label>
               {uploadingAvatar && (
                 <div className="absolute inset-0 bg-white bg-opacity-70 rounded-full flex items-center justify-center text-xs text-blue-600">⏳</div>
@@ -398,16 +402,14 @@ export default function Dashboard() {
             {/* Email */}
             <p className="text-xs text-gray-500 text-center mb-3 break-all">{user?.email}</p>
 
-            {/* University & Faculty */}
+            {/* University */}
             {profile?.university && (
-              <p className="text-sm text-gray-600 text-center mb-1">🏛 {profile.university}</p>
-            )}
-            {profile?.faculty && (
-              <p className="text-sm text-gray-600 text-center mb-3">📚 {profile.faculty}</p>
+              <p className="text-sm text-gray-600 text-center mb-1">{profile.university}</p>
             )}
 
+
             <button
-              onClick={() => router.push('/profile')}
+              onClick={() => router.push(new URLSearchParams(window.location.search).get('from') === 'laboratoriya' ? '/profile?from=laboratoriya' : '/profile')}
               className="w-full text-sm bg-blue-50 text-blue-600 border border-blue-200 py-2 rounded-lg hover:bg-blue-100 transition"
             >
               ✏️ Profilni tahrirlash
@@ -434,7 +436,7 @@ export default function Dashboard() {
               </a>
             ) : (
               <button
-                onClick={() => router.push('/profile')}
+                onClick={() => router.push(new URLSearchParams(window.location.search).get('from') === 'laboratoriya' ? '/profile?from=laboratoriya' : '/profile')}
                 className="mt-2 w-full rounded-lg border border-dashed border-green-300 bg-green-50 px-2 py-2 text-xs text-green-700 transition hover:bg-green-100"
               >
                 ➕ ORCID iD qo&apos;shish
@@ -700,7 +702,7 @@ export default function Dashboard() {
                   </div>
                   <div className="flex flex-col gap-2 items-end">
                     {work.file_url ? (
-                      <button type="button" onClick={() => handleOpenFile(work)} className="flex items-center gap-1 bg-blue-50 text-blue-600 border border-blue-200 px-3 py-1.5 rounded-lg text-sm hover:bg-blue-100 transition whitespace-nowrap">👁 Ko&apos;rish</button>
+                      <button type="button" onClick={() => handleOpenFile(work)} aria-label="Hujjatni ko‘rish" title="Ko‘rish" className="grid size-11 shrink-0 place-items-center rounded-lg text-blue-700 hover:bg-blue-100"><Eye /></button>
                     ) : (
                       <span className="border border-gray-200 px-3 py-1.5 text-xs text-gray-400 whitespace-nowrap">Fayl yuklanmagan</span>
                     )}

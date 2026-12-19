@@ -1,15 +1,14 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { getSessionUser, supabase } from '../lib/supabase'
+import { getSessionUser } from '../lib/supabase'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import Authors from './Authors'
+import Eye from './Eye'
+import Authors, { namesInOrder } from './Authors'
 import DoiLink from './DoiLink'
 import { CATEGORIES, matchesWork, visibleCategory } from '../lib/works'
 import { openWorkFile } from '../lib/files'
 
 export default function HomeClient({ works = [], initialError = false }) {
-  const router = useRouter()
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState(0)
   const [user, setUser] = useState(null)
@@ -47,7 +46,7 @@ export default function HomeClient({ works = [], initialError = false }) {
                 Laboratoriya
               </Link>
               {user ? (
-                <Link href="/dashboard" className="bg-white text-blue-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-50">Kabinet</Link>
+                <Link href="/dashboard" className="bg-white text-blue-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-50">Dashboard</Link>
               ) : (
                 <Link href="/login" className="bg-white text-blue-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-50">Kirish</Link>
               )}
@@ -88,19 +87,20 @@ export default function HomeClient({ works = [], initialError = false }) {
           <div className="divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200 bg-white">
             {filtered.map(work => (
               <div key={work.id} className="bg-white p-4 sm:p-5 hover:bg-gray-50">
-                <div className="flex justify-between items-start">
+                <div className="relative flex justify-between items-start">
                   <div className="min-w-0 flex-1 pr-3 break-words">
                     {visibleCategory(work.category_id) && (
                       <div className="flex items-center gap-2 mb-1">
                         <span className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-md">{visibleCategory(work.category_id)}</span>
                       </div>
                     )}
-                    <h3 className="font-semibold text-gray-800">{work.title}</h3>
+                    <h3 className="font-semibold text-gray-800"><button type="button" className="text-left after:absolute after:inset-0 after:content-[''] cursor-pointer hover:underline" aria-expanded={expandedId === work.id} onClick={() => setExpandedId(expandedId === work.id ? null : work.id)}>{work.title}</button></h3>
+                    {work.authors && <p className="text-xs text-gray-500 mt-1">{namesInOrder(work.authors).join(', ')}</p>}
 
                     {(work.journal || work.doi) && (
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         {work.journal && <span className="text-xs text-gray-500">{work.journal}</span>}
-                        {work.doi && <DoiLink doi={work.doi} />}
+                        {work.doi && <span className="relative z-10"><DoiLink doi={work.doi} /></span>}
                       </div>
                     )}
                   </div>
@@ -109,19 +109,13 @@ export default function HomeClient({ works = [], initialError = false }) {
                       <button
                         type="button"
                         onClick={() => handleOpenFile(work)}
-                        className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 whitespace-nowrap"
-                      >
-                        Ko‘rish
+                        aria-label="Hujjatni ko‘rish" title="Ko‘rish" className="relative z-10 grid size-11 place-items-center rounded-lg text-blue-700 hover:bg-blue-100">
+                        <Eye />
                       </button>
                     ) : (
                       <span className="border border-gray-200 px-4 py-2 text-xs text-gray-400 whitespace-nowrap">Fayl yo&apos;q</span>
                     )}
-                    <button
-                      onClick={() => setExpandedId(expandedId === work.id ? null : work.id)}
-                      aria-expanded={expandedId === work.id}
-                      className="bg-blue-100 text-blue-700 px-4 py-2 rounded-lg text-sm hover:bg-blue-200 whitespace-nowrap">
-                      Mualliflar
-                    </button>
+
                   </div>
                 </div>
                 {expandedId === work.id && <Authors value={work.authors} />}

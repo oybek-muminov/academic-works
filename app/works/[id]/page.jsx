@@ -1,4 +1,5 @@
 'use client'
+import Eye from '../../components/Eye'
 import { useState, useEffect } from 'react'
 import { getCurrentUser, supabase } from '../../lib/supabase'
 import { useRouter, useParams } from 'next/navigation'
@@ -96,7 +97,7 @@ export default function WorkDetail() {
           {work.doi && <div className="mb-4"><DoiLink doi={work.doi} /></div>}
           <p className="text-xs text-gray-500 mb-4">{new Date(work.created_at).toLocaleDateString('uz')}</p>
           {work.file_url ? (
-            <button type="button" onClick={handleOpenFile} className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 inline-block">Ko‘rish</button>
+            <button type="button" onClick={handleOpenFile} aria-label="Hujjatni ko‘rish" title="Ko‘rish" className="grid size-11 shrink-0 place-items-center rounded-lg text-blue-700 hover:bg-blue-100"><Eye /></button>
           ) : (
             <p className="text-sm text-gray-500">
               Fayl yuklanmagan{work.doi ? ' — to‘liq matn DOI havolasi orqali ochiladi.' : '.'}

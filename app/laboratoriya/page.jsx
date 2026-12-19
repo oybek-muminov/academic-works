@@ -32,9 +32,9 @@ export default function Laboratory() {
     <header className="bg-[#24333f] text-white">
       <div className="mx-auto flex max-w-[850px] items-center justify-between px-4 py-4 sm:px-6">
         <Link href="/" aria-label="Ilmiy omborga qaytish" className="flex items-center gap-3 font-semibold">
-          <span className="rounded border border-gray-400 px-1.5 py-1 text-sm">AW</span> Laboratoriya
+          ← Laboratoriya
         </Link>
-        <Link href="/profile" className="rounded-md border border-gray-400 px-4 py-1.5 text-sm">Profil</Link>
+        <Link href="/dashboard?from=laboratoriya" className="rounded-md border border-gray-400 px-4 py-1.5 text-sm">Dashboard</Link>
       </div>
     </header>
     {preview ? <iframe title="Laboratoriya" className="min-h-0 w-full flex-1 border-0"
