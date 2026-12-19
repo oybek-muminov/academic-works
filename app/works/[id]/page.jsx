@@ -93,7 +93,7 @@ export default function WorkDetail() {
           <h2 className="text-xl font-bold mt-3 mb-2">{work.title}</h2>
           {work.description && <p className="text-gray-600 mb-3">{work.description}</p>}
 
-          {work.journal && <p className="text-sm text-gray-600 mb-2">📖 {work.journal}</p>}
+          {work.journal && <p className="text-sm text-gray-600 mb-2">{work.journal}</p>}
           {work.doi && <div className="mb-4"><DoiLink doi={work.doi} /></div>}
           <p className="text-xs text-gray-500 mb-4">{new Date(work.created_at).toLocaleDateString('uz')}</p>
           {work.file_url ? (

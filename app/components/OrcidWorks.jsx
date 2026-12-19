@@ -1,4 +1,5 @@
 'use client'
+import Mark from './Mark'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { findSiteMatch, matchesOrcidWork, normalizeOrcid, orcidUrl } from '../lib/orcid'
@@ -146,7 +147,7 @@ export default function OrcidWorks({ orcid, siteWorks = [], onImport, onOpenWork
             rel="noopener noreferrer"
             className="text-xs text-blue-600 border border-blue-200 bg-blue-50 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition"
           >
-            orcid.org da ko&apos;rish ↗
+            orcid.org da ko&apos;rish <Mark name="external"/>
           </a>
         )}
       </div>
@@ -211,7 +212,7 @@ export default function OrcidWorks({ orcid, siteWorks = [], onImport, onOpenWork
               <span>{message}</span>
               {onOpenWorks && (
                 <button type="button" onClick={onOpenWorks} className="underline hover:no-underline">
-                  Saytdagi ishlarda ko&apos;rish →
+                  Saytdagi ishlarda ko&apos;rish <Mark name="next"/>
                 </button>
               )}
             </div>
@@ -241,7 +242,7 @@ export default function OrcidWorks({ orcid, siteWorks = [], onImport, onOpenWork
                         href={`/works/${item.match.id}`}
                         className="flex-shrink-0 rounded-full border border-green-200 bg-green-50 px-2 py-1 text-xs text-green-700 transition hover:bg-green-100"
                       >
-                        ✓ saytda bor
+                        <Mark name="check"/> saytda bor
                       </Link>
                     ) : onImport ? (
                       <button

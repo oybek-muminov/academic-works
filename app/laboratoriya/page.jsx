@@ -1,4 +1,19 @@
 'use client'
+import Mark from '../components/Mark'
+const formats='.pdf,.docx,.jpg,.jpeg,.png,.webp,.gif'
+function validate(list){
+ for(const file of list){
+  if(!/[.](pdf|docx|jpg|jpeg|png|webp|gif)$/i.test(file.name))throw Error(file.name+' — bu format qo‘llanmaydi. PDF, DOCX, JPG, PNG, WebP yoki GIF tanlang.')
+  if(file.size>20971520)throw Error(file.name+' — hajmi 20 MB dan oshgan.')
+  if(!file.size)throw Error(file.name+' — fayl bo‘sh.')
+ }
+}
+function Picker({required=false}){
+ const [names,setNames]=useState([])
+ return <label className="picker"><Mark name="upload"/><strong>{names.length?names.length+' ta fayl tanlandi':'Fayllarni tanlash'}</strong>
+ <small>{names.length?names.join(', '):'PDF, DOCX, JPG, PNG, WebP, GIF · har biri 20 MB gacha'}</small>
+ <input type="file" multiple name="files" accept={formats} required={required} onChange={e=>setNames(Array.from(e.target.files,f=>f.name))}/></label>
+}
 import {useState,useEffect,useCallback} from 'react'
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
@@ -16,6 +31,7 @@ export default function Laboratory(){
  const router=useRouter()
  const [uid,user]=useState(null),[people,profiles]=useState([]),[rows,projects]=useState([]),[entries,items]=useState([])
  const [id,select]=useState(''),[tab,switchTab]=useState(0),[member,visit]=useState(''),[editing,edit]=useState(false)
+ const [batch,nextBatch]=useState(0)
  const [busy,lock]=useState(false),[error,warn]=useState(''),[loaded,ready]=useState(false)
  const p=rows.find(x=>x.id===id)
  const name=u=>people.find(x=>x.id===u)?.full_name||'Ism kiritilmagan'
@@ -49,8 +65,8 @@ export default function Laboratory(){
  }
  function open(x){select(x);items([]);visit('');edit(false);warn('')}
  async function upload(list,project,kind,body,source){
+  validate(list)
   for(const file of list){
-   if(file.size>20971520||!/[.](pdf|docx|jpg|jpeg|png|webp|gif)$/i.test(file.name))throw Error('PDF, DOCX yoki rasm tanlang. Har biri 20 MB gacha.')
    const path=project+'/'+uid+'/'+crypto.randomUUID()+'.'+file.name.split('.').pop().toLowerCase()
    await result(bucket.upload(path,file))
    await action(source?'replace':'add',{id:project,kind,path,filename:file.name,body,source})
@@ -58,8 +74,9 @@ export default function Laboratory(){
  }
  function submit(e){
   e.preventDefault()
-  const form=e.currentTarget,fd=new FormData(form),start=e.nativeEvent.submitter.value==='start'
+  const form=e.currentTarget,fd=new FormData(form),start=e.nativeEvent.submitter?.value==='start'
   save(async()=>{
+   validate(fd.getAll('files').filter(f=>f.name))
    const members=fd.getAll('members')
    if((start||p&&p.status!=='draft')&&!members.length)throw Error('Boshqa ishtirokchini tanlang.')
    if(!p&&!id)throw Error('Ishni qayta oching')
@@ -76,47 +93,53 @@ export default function Laboratory(){
  function files(kind,who){
   const list=lines.filter(e=>kind==='final'?e.kind==='final':e.kind==='file'&&e.actor===who||who===p.owner_id&&e.kind==='shared')
   const can=kind==='final'||who===uid
-  return <section><h2>{kind==='final'?'Yakuniy fayllar':who===p.owner_id?'Umumiy fayllar':'Fayllar'}</h2>
+  return <section className="documents"><h2><Mark name="folder"/>{kind==='final'?'Yakuniy fayllar':who===p.owner_id?'Umumiy fayllar':'Fayllar'}</h2>
   {list.map(e=>{
     const f=e.source_id?lines.find(x=>x.id===e.source_id):e
     if(!f)return null
-    return <div className="line" key={e.id}><div>{f.filename}<small>{name(f.actor)} · {e.body||f.body} {f.created_at!==f.updated_at&&f.actor!==uid?' · Yangilangan':''}</small></div>
-    <details><summary>•••</summary>
+    return <div className="line" key={e.id}><div className="doc"><Mark name="file"/><div>{f.filename}<small>{name(f.actor)} · {e.body||f.body} {f.created_at!==f.updated_at&&f.actor!==uid?' · Yangilangan':''}</small></div></div>
+    <details className="options"><summary aria-label="Fayl amallari"><Mark name="more"/></summary>
     {[false,true].map(download=><button key={String(download)} onClick={()=>{const win=window.open('','_blank');if(win)win.opener=null;result(bucket.createSignedUrl(f.path,600,download?{download:f.filename}:{})).then(r=>{if(win)win.location.replace(r.signedUrl);else location.assign(r.signedUrl)}).catch(err=>{win?.close();warn(err.message)})}}>{download?'Yuklab olish':'Ko‘rish'}</button>)}
-    {f.actor===uid&&<label>Almashtirish<input type="file" onChange={ev=>{const file=ev.target.files[0];if(file)save(()=>upload([file],id,f.kind,f.body,f.id))}}/></label>}
+    {f.actor===uid&&<label>Almashtirish<input type="file" accept={formats} onChange={ev=>{const file=ev.target.files[0];if(file)save(()=>upload([file],id,f.kind,f.body,f.id))}}/></label>}
     {member&&<form onSubmit={ev=>{ev.preventDefault();const data=new FormData(ev.currentTarget);const target=data.get('to');save(()=>action('add',{id,kind:target?'forward':'shared',body:data.get('body'),target:target||null,source:f.id}))}}>
     <select name="to">{!lines.some(x=>x.kind==='shared'&&x.source_id===f.id)&&<option value="">Umumiy fayllarga qo‘shish</option>}{team.filter(u=>u!==uid).map(u=><option key={u} value={u}>{name(u)}ga uzatish</option>)}</select><input name="body" placeholder="Izoh"/><button>Ulashish</button></form>}
     </details></div>
   })}
-  {can&&<details><summary>＋ Fayl qo‘shish</summary><form onSubmit={ev=>{ev.preventDefault();const form=ev.currentTarget,data=new FormData(form);save(async()=>{await upload(data.getAll('files'),id,kind,data.get('body'));form.reset()})}}><input type="file" multiple required name="files"/><input name="body" placeholder="Qisqa izoh"/><button>Yuklash</button></form></details>}</section>
+  {can&&<details className="add"><summary><Mark name="plus"/> Fayl qo‘shish</summary><form onSubmit={ev=>{ev.preventDefault();const form=ev.currentTarget,data=new FormData(form);save(async()=>{await upload(data.getAll('files'),id,kind,data.get('body'));form.reset();nextBatch(v=>v+1)})}}><Picker required key={batch}/><input name="body" placeholder="Qisqa izoh"/><button>Yuklash</button></form></details>}</section>
  }
  function message(kind,target,label){
-  return <form onSubmit={ev=>{ev.preventDefault();const form=ev.currentTarget;save(async()=>{await action('add',{id,kind,target,body:form.elements.body.value});form.reset()})}}><input required name="body" placeholder={label}/><button>Yuborish</button></form>
+  return <form className="compose" onSubmit={ev=>{ev.preventDefault();const form=ev.currentTarget;save(async()=>{await action('add',{id,kind,target,body:form.elements.body.value});form.reset()})}}><input required name="body" placeholder={label}/><button className="primary" aria-label="Yuborish"><Mark name="send"/></button></form>
  }
  return <><header className="bg-[#24333f] text-white"><div className="mx-auto flex max-w-[850px] items-center justify-between px-4 py-4">
- <Link href="/">← Laboratoriya</Link><Link href="/dashboard?from=laboratoriya">Dashboard</Link></div></header>
+ <Link href="/"><Mark name="back"/> Laboratoriya</Link><Link href="/dashboard?from=laboratoriya">Dashboard</Link></div></header>
  <main className="lab"><fieldset disabled={busy}>
- {error&&<p role="alert">{error}</p>}
+ {error&&<p role="alert">{error}<button aria-label="Yopish" onClick={()=>warn("")}><Mark name="close"/></button></p>}
  {!uid||!loaded?'Yuklanmoqda…':<>
- {id&&<button onClick={()=>member?visit(''):editing&&p?edit(false):open('')}>← Ortga</button>}
+ {id&&<button onClick={()=>member?visit(''):editing&&p?edit(false):open('')}><Mark name="back"/> Ortga</button>}
  {editing||id==='new'?<form onSubmit={submit} key={id}><h1>{p?'Tahrirlash':'Yangi ish'}</h1>
  <input required name="title" placeholder="Maqola nomi" defaultValue={p?.title}/><input name="journal" placeholder="Jurnal" defaultValue={p?.journal}/>
  <textarea name="note" placeholder="Izoh" defaultValue={p?.note}/>{!p&&<input type="file" name="files" multiple/>}
  <h2>Ishtirokchilar</h2>{people.filter(x=>x.id!==uid).map(x=><label key={x.id}><input type="checkbox" name="members" value={x.id} defaultChecked={p?.members.includes(x.id)}/> {x.full_name} · {x.university}</label>)}
  <button>{p?'Saqlash':'Qoralama'}</button>{(!p||p.status==='draft')&&<button className="primary" value="start">Yuborish</button>}</form>
  :!p?<><nav>{['Jarayonda','Qoralamalar','Yuborilganlar'].map((t,i)=><button key={t} aria-pressed={tab===i} onClick={()=>switchTab(i)}>{t}</button>)}</nav>
- <section>{rows.filter(x=>group(x.status)===tab).map(x=><button className="row" key={x.id} onClick={()=>open(x.id)}>{x.title}<small>{labels[x.status]} · {name(x.owner_id)}</small></button>)}
- {!rows.some(x=>group(x.status)===tab)&&<small>Hozircha ish yo‘q.</small>}</section><button className="row" onClick={()=>open('new')}>＋ Yangi ish</button></>
- :member?<><h1>{member===uid?'Ish maydoni':name(member)}</h1><Link href={'/user/'+member}>Ombor ↗</Link>
- {mine&&message('task',member,'Topshiriq')}
- {files('file',member)}<section><h2>Izohlar</h2>{lines.filter(x=>['note','forward','task'].includes(x.kind)&&(x.target===member||x.actor===member)).map(x=><div key={x.id}>{name(x.actor)} · {x.body}{x.source_id&&<button onClick={()=>visit(lines.find(y=>y.id===x.source_id)?.actor||'')}>Faylga o‘tish</button>}</div>)}{message('note',member,'Izoh')}</section></>
- :<><h1>{p.title}</h1><p>{p.journal}</p>
- {p.status!=='draft'&&<select aria-label="Holat" value={p.status} onChange={ev=>{const status=ev.target.value;save(async()=>{await action('status',{id,status});switchTab(group(status))})}}>{Object.entries(labels).filter(([s])=>s!=='draft').map(([s,l])=><option key={s} value={s}>{l}</option>)}</select>}
+ <section className="papers">{rows.filter(x=>group(x.status)===tab).map(x=><button className="row" key={x.id} onClick={()=>open(x.id)}><Mark name="file"/><span>{x.title}<small>{labels[x.status]} · {name(x.owner_id)}</small></span><Mark name="next"/></button>)}
+ {!rows.some(x=>group(x.status)===tab)&&<div className="blank"><Mark name="folder"/>{['Hozircha ish yo‘q','Qoralamalar yo‘q','Yuborilgan ishlar yo‘q'][tab]}</div>}</section><button className="row create" onClick={()=>open('new')}><Mark name="plus"/> Yangi ish</button></>
+ :member?<div key={member}>
+ <div className="worker"><div><h1>{member===uid?'Ish maydoni':name(member)}</h1><p>{p.title}</p></div><Link href={'/user/'+member}>Ombor <Mark name="external"/></Link></div>
+ {mine||lines.some(x=>x.kind==='task'&&x.target===member)?<section className="tasks"><h2><Mark name="task"/>Topshiriq</h2>
+ {lines.filter(x=>x.kind==='task'&&x.target===member).map(x=><p key={x.id}>{x.body}</p>)}
+ {mine&&message('task',member,'Topshiriq yozing')}</section>:null}
+ {files('file',member)}
+ <section className="notes"><h2><Mark name="note"/>Izohlar</h2>
+ {message('note',member,'Izoh yozing')}
+ {lines.filter(x=>['note','forward'].includes(x.kind)&&(x.target===member||x.actor===member)).map(x=><article key={x.id}><strong>{name(x.actor)}</strong><time>{new Date(x.created_at).toLocaleString('uz-UZ',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</time><p>{x.body}</p>{x.source_id&&<button onClick={()=>visit(lines.find(y=>y.id===x.source_id)?.actor||'')}>Faylga o‘tish</button>}</article>)}</section></div>
+ :<><div className="heading"><h1>{p.title}</h1><p>{p.journal}</p>
+ {p.status!=='draft'&&<select aria-label="Holat" value={p.status} onChange={ev=>{const status=ev.target.value;save(async()=>{await action('status',{id,status});switchTab(group(status))})}}>{Object.entries(labels).filter(([s])=>s!=='draft').map(([s,l])=><option key={s} value={s}>{l}</option>)}</select>}</div>
  {p.status==='accepted'?<Publish key={id} {...{p,people,uid,save}} done={()=>{open('');switchTab(2)}}/>:<>
- {mine?<button onClick={()=>edit(true)}>Tahrirlash</button>:<details><summary>Taklif kiritish</summary>{message('title',p.owner_id,'Maqola nomi')}{message('journal',p.owner_id,'Jurnal')}</details>}
+ {mine?<button onClick={()=>edit(true)}><Mark name="edit"/> Tahrirlash</button>:<details><summary>Taklif kiritish</summary>{message('title',p.owner_id,'Maqola nomi')}{message('journal',p.owner_id,'Jurnal')}</details>}
  {mine&&lines.filter(x=>['title','journal'].includes(x.kind)).map(x=><p key={x.id}>{name(x.actor)} · {x.body} <button onClick={()=>save(()=>action('edit',{...p,[x.kind]:x.body}))}>Tanlash</button></p>)}
- <section><h2>Ishtirokchilar</h2><details><summary>{name(p.owner_id)}</summary><p>{p.note}</p><Link href={'/user/'+p.owner_id}>Ombor ↗</Link></details>
- {p.members.map(u=><button key={u} className="row" onClick={()=>visit(u)}>{u===uid?'↑ Yuklash':name(u)} {lines.some(x=>x.actor===u&&x.kind==='file')?'•':''}</button>)}</section>
+ <section className="team"><h2><Mark name="people"/>Ishtirokchilar</h2><details><summary>{name(p.owner_id)}</summary><p>{p.note}</p><Link href={'/user/'+p.owner_id}>Ombor <Mark name="external"/></Link></details>
+ {p.members.map(u=><button key={u} className="row" onClick={()=>visit(u)}>{u===uid?<><Mark name="upload"/> Yuklash</>:name(u)} {lines.some(x=>x.actor===u&&x.kind==='file')?<span className="dot" title="Fayl yuklangan"/>:null}<Mark name="next"/></button>)}</section>
  {files('file',p.owner_id)}{p.status==='final_edit'&&files('final')}</>}</>}
  </>}</fieldset></main></>
 }
@@ -168,8 +191,8 @@ function Publish({p,people,uid,save,done}){
  <h2>Mualliflar</h2>
  {authors.map((a,i)=><div key={i}><input placeholder={(i+1)+'. Muallif'} required value={a.name} onChange={e=>set(authors.map((x,j)=>i===j?{name:e.target.value,profile:''}:x))}/>
  <select aria-label="Profil" value={a.profile} onChange={e=>set(authors.map((x,j)=>i===j?{...a,profile:e.target.value}:x))}><option value="">Profilga bog‘lanmagan</option>{people.map(x=><option key={x.id} value={x.id}>{x.full_name} · {x.university}</option>)}</select>
- {i>0&&<button type="button" onClick={()=>{const list=authors.slice();list.splice(i,1);list.splice(i-1,0,a);set(list)}}>↑</button>}
+ {i>0&&<button type="button" onClick={()=>{const list=authors.slice();list.splice(i,1);list.splice(i-1,0,a);set(list)}} aria-label="Yuqoriga"><Mark name="up"/></button>}
  {authors.length>1&&<button type="button" onClick={()=>set(authors.filter((_,j)=>j!==i))}>Olib tashlash</button>}</div>)}
- <button type="button" onClick={()=>set([...authors,{name:'',profile:''}])}>＋ Muallif</button>
+ <button type="button" onClick={()=>set([...authors,{name:'',profile:''}])}><Mark name="plus"/> Muallif</button>
  <button className="primary">Tasdiqlash va omborga o‘tkazish</button></form>
 }

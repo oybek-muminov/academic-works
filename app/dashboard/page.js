@@ -1,4 +1,5 @@
 'use client'
+import Mark from '../components/Mark'
 import ProfileAvatar from '../components/ProfileAvatar'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { getSessionUser, supabase } from '../lib/supabase'
@@ -355,7 +356,7 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="bg-white shadow-sm px-6 py-4 flex justify-between items-center">
-        <button className="text-sm font-medium text-blue-700" onClick={() => router.push(new URLSearchParams(window.location.search).get('from') === 'laboratoriya' ? '/laboratoriya' : '/')}>← Ortga</button>
+        <button className="text-sm font-medium text-blue-700" onClick={() => router.push(new URLSearchParams(window.location.search).get('from') === 'laboratoriya' ? '/laboratoriya' : '/')}><Mark name="back"/> Ortga</button>
         <div className="flex gap-3 items-center">
           <button onClick={handleLogout} className="text-sm bg-red-50 text-red-500 border border-red-200 px-3 py-1.5 rounded-lg hover:bg-red-100 transition">Chiqish</button>
         </div>
@@ -369,12 +370,12 @@ export default function Dashboard() {
             <div className="relative mx-auto w-20 h-20 mb-3">
               <ProfileAvatar url={profile?.avatar_url} editable />
               <label className="absolute bottom-0 right-0 bg-blue-600 text-white rounded-full w-7 h-7 flex items-center justify-center cursor-pointer hover:bg-blue-700 text-sm" title="Avatar yuklash">
-                <span aria-hidden="true">＋</span>
+                <span aria-hidden="true"><Mark name="plus"/></span>
                 <span className="sr-only">Avatar yuklash</span>
                 <input id="avatar-file" type="file" accept="image/*" className="hidden" onChange={e => { if(e.target.files[0]) handleAvatarUpload(e.target.files[0]) }} />
               </label>
               {uploadingAvatar && (
-                <div className="absolute inset-0 bg-white bg-opacity-70 rounded-full flex items-center justify-center text-xs text-blue-600">⏳</div>
+                <div className="absolute inset-0 bg-white bg-opacity-70 rounded-full flex items-center justify-center text-xs text-blue-600">...</div>
               )}
             </div>
 
@@ -396,7 +397,7 @@ export default function Dashboard() {
               onClick={() => router.push(new URLSearchParams(window.location.search).get('from') === 'laboratoriya' ? '/profile?from=laboratoriya' : '/profile')}
               className="w-full text-sm bg-blue-50 text-blue-600 border border-blue-200 py-2 rounded-lg hover:bg-blue-100 transition"
             >
-              ✏️ Profilni tahrirlash
+              <Mark name="edit"/> Profilni tahrirlash
             </button>
 
             {user && (
@@ -404,7 +405,7 @@ export default function Dashboard() {
                 href={`/user/${user.id}`}
                 className="mt-2 block w-full text-center text-sm bg-white text-gray-600 border border-gray-200 py-2 rounded-lg hover:bg-gray-50 transition"
               >
-                Ommaviy profilim ↗
+                Ommaviy profilim <Mark name="external"/>
               </Link>
             )}
 
@@ -423,7 +424,7 @@ export default function Dashboard() {
                 onClick={() => router.push(new URLSearchParams(window.location.search).get('from') === 'laboratoriya' ? '/profile?from=laboratoriya' : '/profile')}
                 className="mt-2 w-full rounded-lg border border-dashed border-green-300 bg-green-50 px-2 py-2 text-xs text-green-700 transition hover:bg-green-100"
               >
-                ➕ ORCID iD qo&apos;shish
+                <Mark name="plus"/> ORCID iD qo&apos;shish
               </button>
             )}
           </div>
@@ -642,7 +643,7 @@ export default function Dashboard() {
                 onClick={() => setTab('orcid')}
                 className="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-700 transition hover:bg-blue-100"
               >
-                ORCID&apos;dagi nashrlarni ko&apos;rish →
+                ORCID&apos;dagi nashrlarni ko&apos;rish <Mark name="next"/>
               </button>
             )}
           </div>
@@ -686,7 +687,7 @@ export default function Dashboard() {
                   </div>
                   <div className="flex flex-col gap-2 items-end">
 
-                    {work.user_id === user?.id && <button onClick={() => handleDelete(work)} className="flex items-center gap-1 bg-red-50 text-red-500 border border-red-200 px-3 py-1.5 rounded-lg text-sm hover:bg-red-100 transition whitespace-nowrap">🗑 O&apos;chirish</button>}
+                    {work.user_id === user?.id && <button onClick={() => handleDelete(work)} className="flex items-center gap-1 bg-red-50 text-red-500 border border-red-200 px-3 py-1.5 rounded-lg text-sm hover:bg-red-100 transition whitespace-nowrap"><Mark name="trash"/> O&apos;chirish</button>}
                   </div>
                 </div>
               </div>
