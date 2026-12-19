@@ -1,4 +1,5 @@
 'use client'
+import Mark from '../components/Mark'
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useRouter } from 'next/navigation'
@@ -26,11 +27,11 @@ export default function ResetPassword() {
   if (success) return (
     <div className="min-h-screen flex flex-col bg-gray-50">
       <header className="bg-white shadow-sm px-6 py-4">
-        <Link href="/" className="text-xl font-bold text-blue-600">← Bosh sahifa</Link>
+        <Link href="/" className="text-xl font-bold text-blue-600"><Mark name="back"/> Bosh sahifa</Link>
       </header>
       <div className="flex flex-1 items-center justify-center">
         <div className="bg-white p-8 rounded-xl shadow-md w-full max-w-md text-center">
-          <p className="text-4xl mb-3">✅</p>
+          <p className="text-4xl mb-3"><Mark name="check"/></p>
           <h2 className="text-xl font-bold mb-2">Parol yangilandi!</h2>
           <button onClick={() => router.push('/dashboard')}
             className="mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">
@@ -44,7 +45,7 @@ export default function ResetPassword() {
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
       <header className="bg-white shadow-sm px-6 py-4">
-        <Link href="/" className="text-xl font-bold text-blue-600">← Bosh sahifa</Link>
+        <Link href="/" className="text-xl font-bold text-blue-600"><Mark name="back"/> Bosh sahifa</Link>
       </header>
       <div className="flex flex-1 items-center justify-center">
         <div className="bg-white p-8 rounded-xl shadow-md w-full max-w-md">
