@@ -4,11 +4,8 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '../lib/supabase'
 
-export function namesInOrder(value) {
-  return (value || '').split(/[,;\n]+/)
-    .map(s => s.trim().replace(/[.*†‡]+$/g, '').trim().replace(/\s+[a-z]$/, ''))
-    .filter(Boolean)
-}
+import { namesInOrder, linkedAuthors } from '../lib/authorNames'
+export { namesInOrder }
 
 const key = s => s.toLowerCase().replace(/[‘’ʻʼ'`]/g, '').replace(/mo?uminov|mominov/g, 'muminov')
 export function matches(name, full) {
@@ -27,7 +24,7 @@ export default function Authors({ value, workId }) {
   const [profiles, setProfiles] = useState([])
   useEffect(() => {
     let active = true
-    if (workId) supabase.from('work_authors').select('position,name,profile_id').eq('work_id',workId).order('position').then(({data})=>{if(active)setLinks(data||[])})
+    if (workId) supabase.from('work_authors').select('position,name,profile_id').eq('work_id',workId).order('position').then(({data})=>{if(active)setLinks(linkedAuthors(data || []))})
     supabase.from('profiles').select('id,full_name,university').then(({ data }) => {
       if (active && data) setProfiles(data)
     })

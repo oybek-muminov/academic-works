@@ -9,6 +9,7 @@ import { CATEGORIES, CATEGORY_OPTIONS, matchesWork, visibleCategory, doiApiPath,
 import { categoryFromOrcidType, findSiteMatch, orcidUrl } from '../lib/orcid'
 import { storagePath } from '../lib/filePath'
 import DoiLink from '../components/DoiLink'
+import { namesInOrder } from '../lib/authorNames'
 import OrcidWorks from '../components/OrcidWorks'
 
 const MAX_FILE_MB = 20
@@ -659,7 +660,7 @@ export default function Dashboard() {
                   {visibleCategory(work.category_id) && <span className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full mb-2 inline-block">{visibleCategory(work.category_id)}</span>}
                   <h3 className="font-semibold text-gray-900"><Link href={`/works/${work.id}`} className="hover:underline">{work.title}</Link></h3>
                   {work.description && <p className="text-sm text-gray-700 border border-blue-200 mt-1 px-2 py-1"> {work.description}</p>}
-                  {work.authors && <p className="text-xs text-gray-600 mt-2">{work.authors}</p>}
+                  {work.authors && <p className="text-xs text-gray-600 mt-2">{namesInOrder(work.authors).join(', ')}</p>}
                   {(work.journal || work.doi) && (
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       {work.journal && <span className="text-xs text-gray-500">{work.journal}</span>}

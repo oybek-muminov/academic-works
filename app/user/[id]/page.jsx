@@ -6,6 +6,7 @@ import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
 import { CATEGORIES, matchesWork, visibleCategory } from '../../lib/works'
 import DoiLink from '../../components/DoiLink'
+import { namesInOrder } from '../../lib/authorNames'
 
 const PROFILE_COLUMNS = 'id,full_name,university,avatar_url'
 const WORK_COLUMNS = 'id,user_id,title,authors,category_id,journal,doi,file_url,file_name,created_at'
@@ -122,7 +123,7 @@ export default function UserProfile() {
                         </div>
                       )}
                       <h3 className="font-semibold text-gray-800">{work.title}</h3>
-                      {work.authors && <p className="text-xs text-gray-500 mt-1">{work.authors}</p>}
+                      {work.authors && <p className="text-xs text-gray-500 mt-1">{namesInOrder(work.authors).join(', ')}</p>}
                       {(work.journal || work.doi) && (
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                           {work.journal && <span className="text-xs text-gray-500">{work.journal}</span>}

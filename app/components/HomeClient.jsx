@@ -5,7 +5,7 @@ import Link from 'next/link'
 import Eye from './Eye'
 import Authors, { namesInOrder } from './Authors'
 import DoiLink from './DoiLink'
-import { CATEGORIES, matchesWork, visibleCategory } from '../lib/works'
+import { doiUrl, CATEGORIES, matchesWork, visibleCategory } from '../lib/works'
 import { openWorkFile } from '../lib/files'
 
 export default function HomeClient({ works = [], initialError = false }) {
@@ -105,7 +105,7 @@ export default function HomeClient({ works = [], initialError = false }) {
                     )}
                   </div>
                   <div className="flex flex-col gap-2 items-end flex-shrink-0">
-                    {expandedId === work.id && (work.file_url ? (
+                    {expandedId === work.id && !doiUrl(work.doi) && (work.file_url ? (
                       <button
                         type="button"
                         onClick={() => handleOpenFile(work)}

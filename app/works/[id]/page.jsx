@@ -5,7 +5,7 @@ import { getCurrentUser, supabase } from '../../lib/supabase'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
 import Authors from '../../components/Authors'
-import { visibleCategory } from '../../lib/works'
+import { doiUrl, visibleCategory } from '../../lib/works'
 import { openWorkFile } from '../../lib/files'
 import DoiLink from '../../components/DoiLink'
 
@@ -96,11 +96,11 @@ export default function WorkDetail() {
           {work.journal && <p className="text-sm text-gray-600 mb-2">{work.journal}</p>}
           {work.doi && <div className="mb-4"><DoiLink doi={work.doi} /></div>}
           <p className="text-xs text-gray-500 mb-4">{new Date(work.created_at).toLocaleDateString('uz')}</p>
-          {work.file_url ? (
+          {doiUrl(work.doi) ? null : work.file_url ? (
             <button type="button" onClick={handleOpenFile} aria-label="Hujjatni ko‘rish" title="Ko‘rish" className="grid size-11 shrink-0 place-items-center rounded-lg text-blue-700 hover:bg-blue-100"><Eye /></button>
           ) : (
             <p className="text-sm text-gray-500">
-              Fayl yuklanmagan{work.doi ? ' — to‘liq matn DOI havolasi orqali ochiladi.' : '.'}
+              Fayl yuklanmagan.
             </p>
           )}
         </div>
