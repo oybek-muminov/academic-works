@@ -3,22 +3,19 @@ import { useState, useEffect } from 'react'
 import { getCurrentUser, supabase } from '../../lib/supabase'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
-import Image from 'next/image'
+import Authors from '../../components/Authors'
 import { visibleCategory } from '../../lib/works'
-import { useSignedUrls, openWorkFile } from '../../lib/files'
+import { openWorkFile } from '../../lib/files'
 import DoiLink from '../../components/DoiLink'
 
 const WORK_COLUMNS = 'id,user_id,title,description,authors,category_id,journal,doi,file_url,file_name,is_public,created_at'
-const PROFILE_COLUMNS = 'id,full_name,university,faculty,year,avatar_url'
 
 export default function WorkDetail() {
   const { id } = useParams()
   const router = useRouter()
   const [work, setWork] = useState(null)
-  const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const resolveFileUrl = useSignedUrls([profile?.avatar_url])
 
   useEffect(() => {
     let active = true
@@ -49,14 +46,7 @@ export default function WorkDetail() {
 
       setWork(work)
 
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select(PROFILE_COLUMNS)
-        .eq('id', work.user_id)
-        .maybeSingle()
 
-      if (!active) return
-      setProfile(profile)
       setLoading(false)
     }
 
@@ -101,47 +91,22 @@ export default function WorkDetail() {
           )}
           <h2 className="text-xl font-bold mt-3 mb-2">{work.title}</h2>
           {work.description && <p className="text-gray-600 mb-3">{work.description}</p>}
-          {work.authors && <p className="text-sm text-gray-500 mb-4">{work.authors}</p>}
+
           {work.journal && <p className="text-sm text-gray-600 mb-2">📖 {work.journal}</p>}
           {work.doi && <div className="mb-4"><DoiLink doi={work.doi} /></div>}
           <p className="text-xs text-gray-500 mb-4">{new Date(work.created_at).toLocaleDateString('uz')}</p>
           {work.file_url ? (
-            <button type="button" onClick={handleOpenFile} className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 inline-block">Yuklab olish</button>
+            <button type="button" onClick={handleOpenFile} className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 inline-block">Ko‘rish</button>
           ) : (
             <p className="text-sm text-gray-500">
               Fayl yuklanmagan{work.doi ? ' — to‘liq matn DOI havolasi orqali ochiladi.' : '.'}
             </p>
           )}
         </div>
-        {profile && (
-          <div className="bg-white rounded-xl shadow p-6">
-            <h3 className="font-semibold text-gray-700 mb-3">Yuklagan foydalanuvchi</h3>
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 flex-shrink-0">
-                {profile.avatar_url ? (
-                  <Image
-                    src={resolveFileUrl(profile.avatar_url)}
-                    alt={`${profile.full_name || 'Foydalanuvchi'} avatari`}
-                    width={48}
-                    height={48}
-                    className="w-12 h-12 rounded-full object-cover"
-                  />
-                ) : (
-                  <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-lg">
-                    {profile.full_name ? profile.full_name[0] : '?'}
-                  </div>
-                )}
-              </div>
-              <div>
-                <p className="font-semibold">{profile.full_name || "Noma'lum"}</p>
-                {profile.university && <p className="text-sm text-gray-500">{profile.university}</p>}
-                {profile.faculty && <p className="text-sm text-gray-500">{profile.faculty}</p>}
-                {profile.year && <p className="text-sm text-gray-500">{profile.year}-kurs</p>}
-              </div>
-            </div>
-            <Link href={`/user/${work.user_id}`} className="mt-4 inline-block text-sm text-blue-600 hover:underline">Barcha ishlarini ko&apos;rish</Link>
-          </div>
-        )}
+        <section className="rounded-lg border border-gray-200 bg-white p-5">
+          <h3 className="font-semibold">Mualliflar</h3>
+          <Authors value={work.authors} />
+        </section>
       </div>
     </div>
   )

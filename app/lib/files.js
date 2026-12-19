@@ -38,7 +38,7 @@ export function useSignedUrls(urls) {
 const signedCache = new Map()
 const SIGNED_TTL_MS = 30 * 60 * 1000
 
-export const openWorkFile = async (fileUrl, fileName) => {
+export const openWorkFile = async (fileUrl) => {
   const path = storagePath(fileUrl)
   if (!path) throw new Error('Fayl topilmadi.')
 
@@ -55,7 +55,7 @@ export const openWorkFile = async (fileUrl, fileName) => {
   try {
     const { data, error } = await supabase.storage
       .from('works-files')
-      .createSignedUrl(path, 3600, fileName ? { download: fileName } : undefined)
+      .createSignedUrl(path, 3600)
 
     if (error || !data?.signedUrl) throw new Error("Faylni ochib bo'lmadi.")
 

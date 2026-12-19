@@ -3,10 +3,10 @@ import { useEffect, useState } from 'react'
 import { getSessionUser, supabase } from '../lib/supabase'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import Image from 'next/image'
+import Authors from './Authors'
 import DoiLink from './DoiLink'
 import { CATEGORIES, matchesWork, visibleCategory } from '../lib/works'
-import { useSignedUrls, openWorkFile } from '../lib/files'
+import { openWorkFile } from '../lib/files'
 
 export default function HomeClient({ works = [], initialError = false }) {
   const router = useRouter()
@@ -14,12 +14,6 @@ export default function HomeClient({ works = [], initialError = false }) {
   const [category, setCategory] = useState(0)
   const [user, setUser] = useState(null)
   const [expandedId, setExpandedId] = useState(null)
-  const [uploaderProfiles, setUploaderProfiles] = useState({})
-
-  const resolveFileUrl = useSignedUrls(
-    Object.values(uploaderProfiles).filter(Boolean).map(profile => profile.avatar_url)
-  )
-
   useEffect(() => {
     let active = true
     getSessionUser().then(currentUser => {
@@ -29,22 +23,6 @@ export default function HomeClient({ works = [], initialError = false }) {
       active = false
     }
   }, [])
-
-  const fetchUploader = async (workId, userId) => {
-    if (expandedId === workId) {
-      setExpandedId(null)
-      return
-    }
-    setExpandedId(workId)
-    if (workId in uploaderProfiles) return
-
-    const { data } = await supabase
-      .from('profiles')
-      .select('full_name, university, avatar_url')
-      .eq('id', userId)
-      .maybeSingle()
-    setUploaderProfiles(prev => ({ ...prev, [workId]: data || null }))
-  }
 
   const filtered = works.filter(w => matchesWork(w, { search, category }))
 
@@ -111,14 +89,14 @@ export default function HomeClient({ works = [], initialError = false }) {
             {filtered.map(work => (
               <div key={work.id} className="bg-white p-4 sm:p-5 hover:bg-gray-50">
                 <div className="flex justify-between items-start">
-                  <div className="flex-1 pr-4">
+                  <div className="min-w-0 flex-1 pr-3 break-words">
                     {visibleCategory(work.category_id) && (
                       <div className="flex items-center gap-2 mb-1">
                         <span className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-md">{visibleCategory(work.category_id)}</span>
                       </div>
                     )}
                     <h3 className="font-semibold text-gray-800">{work.title}</h3>
-                    {work.authors && <p className="text-xs text-gray-500 mt-1">{work.authors}</p>}
+
                     {(work.journal || work.doi) && (
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         {work.journal && <span className="text-xs text-gray-500">{work.journal}</span>}
@@ -133,61 +111,20 @@ export default function HomeClient({ works = [], initialError = false }) {
                         onClick={() => handleOpenFile(work)}
                         className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 whitespace-nowrap"
                       >
-                        Yuklab olish
+                        Ko‘rish
                       </button>
                     ) : (
                       <span className="border border-gray-200 px-4 py-2 text-xs text-gray-400 whitespace-nowrap">Fayl yo&apos;q</span>
                     )}
                     <button
-                      onClick={() => fetchUploader(work.id, work.user_id)}
+                      onClick={() => setExpandedId(expandedId === work.id ? null : work.id)}
                       aria-expanded={expandedId === work.id}
                       className="bg-blue-100 text-blue-700 px-4 py-2 rounded-lg text-sm hover:bg-blue-200 whitespace-nowrap">
-                      Yuklaganlar
+                      Mualliflar
                     </button>
                   </div>
                 </div>
-                {expandedId === work.id && (
-                  <div className="mt-3 border-t pt-3">
-                    <div className="bg-blue-50 rounded-lg p-3">
-                      {work.id in uploaderProfiles ? (uploaderProfiles[work.id] ? (
-                        <div
-                          onClick={() => router.push(`/user/${work.user_id}`)}
-                          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); router.push(`/user/${work.user_id}`) } }}
-                          role="link"
-                          tabIndex={0}
-                          className="bg-white rounded-lg px-4 py-2 text-sm cursor-pointer hover:bg-blue-100 transition flex items-center gap-3"
-                        >
-                          <div className="w-8 h-8 flex-shrink-0">
-                            {uploaderProfiles[work.id]?.avatar_url ? (
-                              <Image
-                                src={resolveFileUrl(uploaderProfiles[work.id].avatar_url)}
-                                alt={`${uploaderProfiles[work.id].full_name || 'Foydalanuvchi'} avatari`}
-                                width={32}
-                                height={32}
-                                className="w-8 h-8 rounded-md object-cover"
-                              />
-                            ) : (
-                              <div className="w-8 h-8 bg-blue-200 rounded-md flex items-center justify-center text-blue-700 font-bold text-sm">
-                                {uploaderProfiles[work.id]?.full_name ? uploaderProfiles[work.id].full_name[0].toUpperCase() : '?'}
-                              </div>
-                            )}
-                          </div>
-                          <div>
-                            <p className="font-medium text-gray-800">{uploaderProfiles[work.id].full_name || "Noma'lum"}</p>
-                            {uploaderProfiles[work.id].university && (
-                              <p className="text-xs text-gray-500">{uploaderProfiles[work.id].university}</p>
-                            )}
-                          </div>
-                          <span className="ml-auto text-blue-600 text-xs">Profilni ko&apos;rish</span>
-                        </div>
-                      ) : (
-                        <p className="text-sm text-gray-500 text-center py-2">Bu ish egasining profili topilmadi</p>
-                      )) : (
-                        <p className="text-sm text-gray-500 text-center py-2">Yuklanmoqda...</p>
-                      )}
-                    </div>
-                  </div>
-                )}
+                {expandedId === work.id && <Authors value={work.authors} />}
               </div>
             ))}
           </div>

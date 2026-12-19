@@ -141,15 +141,15 @@ export default function LoginPage() {
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') handleSubmit() }}
-                className="w-full border rounded-lg p-3 outline-none focus:border-blue-500 pr-12"
+                className="w-full border rounded-lg p-3 outline-none focus:border-blue-500 pr-24"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label={showPassword ? 'Parolni yashirish' : "Parolni ko'rsatish"}
-                className="absolute right-3 top-3 text-gray-500 hover:text-gray-600 text-lg"
+                className="absolute right-3 top-3 text-gray-500 hover:text-gray-600 text-sm"
               >
-                {showPassword ? '🙈' : '👁'}
+                {showPassword ? 'Yashirish' : 'Ko‘rsatish'}
               </button>
             </div>
           )}

@@ -29,12 +29,17 @@ export default function Laboratory() {
     return () => { active = false; subscription.unsubscribe() }
   }, [router])
   return <main className="flex h-dvh flex-col bg-gray-50">
-    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs text-gray-600">
-      <Link href="/" className="font-semibold text-blue-700">← Ilmiy ombor</Link>
-      <span>Sinov rejimi · O‘zgarishlar saqlanmaydi</span>
-    </div>
+    <header className="bg-[#24333f] text-white">
+      <div className="mx-auto flex max-w-[850px] items-center justify-between px-4 py-4 sm:px-6">
+        <Link href="/" aria-label="Ilmiy omborga qaytish" className="flex items-center gap-3 font-semibold">
+          <span className="rounded border border-gray-400 px-1.5 py-1 text-sm">AW</span> Laboratoriya
+        </Link>
+        <Link href="/profile" className="rounded-md border border-gray-400 px-4 py-1.5 text-sm">Profil</Link>
+      </div>
+    </header>
     {preview ? <iframe title="Laboratoriya" className="min-h-0 w-full flex-1 border-0"
         sandbox="allow-scripts allow-downloads allow-forms allow-popups" srcDoc={preview} />
       : <p role="status" className="m-auto">{failed ? 'Sahifa ochilmadi. Qayta urinib ko‘ring.' : 'Yuklanmoqda…'}</p>}
+    {preview && <small className="pb-2 text-center text-gray-500">Sinov rejimi · O‘zgarishlar saqlanmaydi</small>}
   </main>
 }

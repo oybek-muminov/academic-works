@@ -3,12 +3,11 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
-import Image from 'next/image'
 import { CATEGORIES, matchesWork, visibleCategory } from '../../lib/works'
-import { useSignedUrls, openWorkFile } from '../../lib/files'
+import { openWorkFile } from '../../lib/files'
 import DoiLink from '../../components/DoiLink'
 
-const PROFILE_COLUMNS = 'id,full_name,university,faculty,avatar_url'
+const PROFILE_COLUMNS = 'id,full_name,university'
 const WORK_COLUMNS = 'id,user_id,title,authors,category_id,journal,doi,file_url,file_name,created_at'
 
 export default function UserProfile() {
@@ -20,7 +19,6 @@ export default function UserProfile() {
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const resolveFileUrl = useSignedUrls([profile?.avatar_url])
 
   useEffect(() => {
     let active = true
@@ -81,24 +79,9 @@ export default function UserProfile() {
       <div className="max-w-5xl mx-auto p-6 flex flex-col lg:flex-row gap-6 items-start">
         <div className="w-full lg:w-64 flex-shrink-0">
           <div className="bg-white rounded-xl shadow p-6 lg:sticky lg:top-6">
-            <div className="mx-auto mb-4 w-20 h-20">
-              {profile?.avatar_url ? (
-                <Image
-                  src={resolveFileUrl(profile.avatar_url)}
-                  alt={`${profile?.full_name || 'Foydalanuvchi'} avatari`}
-                  width={80}
-                  height={80}
-                  className="w-20 h-20 rounded-full object-cover"
-                />
-              ) : (
-                <div className="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-3xl">
-                  {profile?.full_name ? profile.full_name[0].toUpperCase() : '?'}
-                </div>
-              )}
-            </div>
             <h2 className="font-bold text-center text-lg mb-1">{profile?.full_name || "Noma'lum"}</h2>
-            {profile?.university && <p className="text-sm text-gray-500 text-center mb-1">🏛️ {profile.university}</p>}
-            {profile?.faculty && <p className="text-sm text-gray-500 text-center mb-1">🎓 {profile.faculty}</p>}
+            {profile?.university && <p className="text-sm text-gray-500 text-center mb-1">{profile.university}</p>}
+
           </div>
         </div>
         <div className="flex-1 w-full">
@@ -131,7 +114,7 @@ export default function UserProfile() {
             <div className="space-y-3">
               {filtered.map(work => (
                 <div key={work.id} onClick={() => router.push(`/works/${work.id}`)}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); router.push(`/works/${work.id}`) } }}
+                  onKeyDown={e => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); router.push(`/works/${work.id}`) } }}
                   role="link" tabIndex={0}
                   className="bg-white rounded-xl shadow p-5 cursor-pointer hover:shadow-md transition">
                   <div className="flex justify-between items-start gap-3">
@@ -153,7 +136,7 @@ export default function UserProfile() {
                     {work.file_url ? (
                       <button type="button" onClick={e => handleOpenFile(e, work)}
                         className="bg-blue-600 text-white px-3 py-2 rounded-lg text-sm hover:bg-blue-700 whitespace-nowrap">
-                        Yuklab olish
+                        Ko‘rish
                       </button>
                     ) : (
                       <span className="border border-gray-200 px-3 py-2 text-xs text-gray-400 whitespace-nowrap">Fayl yo&apos;q</span>
