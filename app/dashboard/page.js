@@ -417,7 +417,7 @@ export default function Dashboard() {
                 rel="noopener noreferrer"
                 className="mt-2 block rounded-lg border border-green-200 bg-green-50 px-2 py-2 text-center text-xs text-green-700 transition hover:bg-green-100"
               >
-                <span className="font-semibold">iD</span> ORCID ulangan
+                <span className="font-semibold">iD</span> ORCID iD
                 <span className="mt-0.5 block font-mono text-[10px] text-green-600">{profile.orcid}</span>
               </a>
             ) : (

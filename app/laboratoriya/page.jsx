@@ -43,6 +43,7 @@ export default function Laboratory(){
  const router=useRouter()
  const [uid,user]=useState(null),[people,profiles]=useState([]),[rows,projects]=useState([]),[entries,items]=useState([])
  const [id,select]=useState(''),[tab,switchTab]=useState(0),[member,visit]=useState(''),[editing,edit]=useState(false)
+ const [available,setAvailable]=useState([])
  const [batch,nextBatch]=useState(0)
  const [busy,lock]=useState(false),[error,warn]=useState(''),[loaded,ready]=useState(false)
  const p=rows.find(x=>x.id===id)
@@ -50,6 +51,11 @@ export default function Laboratory(){
  const refresh=useCallback(async()=>{
    const list=await result(db.from('lab_projects').select('*').neq('status','published').order('created_at',{ascending:false}))
    const data=id&&list.some(x=>x.id===id)?await result(db.from('lab_entries').select('*').eq('project_id',id).order('updated_at',{ascending:false})):[]
+   const [users,visible]=await Promise.all([
+    result(db.from('profiles').select('id,full_name,university').order('full_name')),
+    result(db.from('lab_availability').select('profile_id'))
+   ])
+   setAvailable(visible.map(x=>x.profile_id));profiles(users)
    projects(list);items(data);ready(true)
  },[id])
  useEffect(()=>{
@@ -59,8 +65,7 @@ export default function Laboratory(){
     const me=await getCurrentUser()
     if(!alive)return
     if(!me)return router.replace('/login?next=laboratoriya')
-    const users=await result(db.from('profiles').select('id,full_name,university').order('full_name'))
-    if(alive){profiles(users);user(me.id)}
+    if(alive)user(me.id)
    }
    init().catch(e=>warn(e.message))
    return ()=>{alive=false;sub.data.subscription.unsubscribe()}
@@ -107,6 +112,7 @@ export default function Laboratory(){
  }
  const team=p?[p.owner_id,...p.members]:[]
  const mine=p?.owner_id===uid
+ const candidates=people.filter(x=>x.id!==uid&&(available.includes(x.id)||(p?.status!=='draft'&&p?.members.includes(x.id))))
  const lines=entries.filter(e=>e.project_id===id)
  function files(kind,who){
   const list=lines.filter(e=>kind==='final'?e.kind==='final':e.kind==='file'&&e.actor===who||who===p.owner_id&&e.kind==='shared')
@@ -142,7 +148,7 @@ export default function Laboratory(){
  {editing||id==='new'?<form onSubmit={submit} key={id}><h1>{p?'Tahrirlash':'Yangi ish'}</h1>
  <input required name="title" placeholder="Maqola nomi" defaultValue={p?.title}/><input name="journal" placeholder="Jurnal" defaultValue={p?.journal}/>
  <textarea name="note" placeholder="Izoh" defaultValue={p?.note}/>{!p&&<input type="file" name="files" multiple/>}
- <h2>Ishtirokchilar</h2>{people.filter(x=>x.id!==uid).map(x=><label key={x.id}><input type="checkbox" name="members" value={x.id} defaultChecked={p?.members.includes(x.id)}/> {x.full_name} · {x.university}</label>)}
+ <h2>Ishtirokchilar</h2>{!candidates.length&&<p>Hozircha yangi ishga qo‘shish mumkin bo‘lgan ishtirokchi yo‘q.</p>}{candidates.map(x=><label key={x.id}><input type="checkbox" name="members" value={x.id} defaultChecked={p?.members.includes(x.id)}/> {x.full_name} · {x.university}</label>)}
  <button>{p?'Saqlash':'Qoralama'}</button>{(!p||p.status==='draft')&&<button className="primary" value="start">Yuborish</button>}</form>
  :!p?<><nav>{['Jarayonda','Qoralamalar','Yuborilganlar'].map((t,i)=><button key={t} aria-pressed={tab===i} onClick={()=>switchTab(i)}>{t}</button>)}</nav>
  <section className="papers">{rows.filter(x=>group(x.status)===tab).map(x=><button className="row" key={x.id} onClick={()=>open(x.id)}><Mark name="file"/><span>{x.title}<small>{name(x.owner_id)}{x.ready&&<strong className="readyBadge">Yuborishga tayyor</strong>}</small></span><Mark name="next"/></button>)}

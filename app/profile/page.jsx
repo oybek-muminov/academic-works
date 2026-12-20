@@ -1,4 +1,6 @@
 'use client'
+import OrcidLogin from '../components/OrcidLogin'
+import { verifiedOrcid } from '../lib/orcidAuth'
 import Eye from '../components/Eye'
 import { useState, useEffect } from 'react'
 import { getCurrentUser, supabase } from '../lib/supabase'
@@ -18,6 +20,12 @@ export default function ProfilePage() {
   const [user, setUser] = useState(null)
   const [fullName, setFullName] = useState('')
   const [university, setUniversity] = useState('')
+  const [previous,setPrevious]=useState(false)
+  const [visible,setVisible]=useState(false)
+  const [availabilityLoaded,setAvailabilityLoaded]=useState(false)
+  const [contact,setContact]=useState('')
+  const [sent,setSent]=useState(false)
+  const verified=verifiedOrcid(user)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [success, setSuccess] = useState(false)
@@ -36,6 +44,10 @@ export default function ProfilePage() {
       setUser(user)
       const { data } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle()
       if (data) { setFullName(data.full_name || ''); setUniversity(data.university || ''); setUsername(data.username || ''); setOrcid(data.orcid || '') }
+      if(verifiedOrcid(user))setOrcid(verifiedOrcid(user))
+      const status=await supabase.from('lab_availability').select('profile_id').eq('profile_id',user.id).maybeSingle()
+      if(status.error)setError('Laboratoriya sozlamasi yuklanmadi.')
+      else {setPrevious(Boolean(status.data));setVisible(Boolean(status.data));setAvailabilityLoaded(true)}
       setLoading(false)
     }
     getProfile()
@@ -72,7 +84,13 @@ export default function ProfilePage() {
         orcid: cleanOrcid || null,
       })
 
-    const loginResult = profileError
+    if(!profileError && availabilityLoaded && visible!==previous){
+      const table=supabase.from('lab_availability')
+      const status=visible?await table.insert({profile_id:user.id}):await table.delete().eq('profile_id',user.id)
+      if(status.error){setSaving(false);setError('Laboratoriya sozlamasi saqlanmadi.');return}
+      setPrevious(visible)
+    }
+    const loginResult = !user.email ? {error:profileError} : profileError
       ? { error: profileError }
       : cleanUsername
         ? await supabase.from('profile_logins').upsert(
@@ -91,6 +109,7 @@ export default function ProfilePage() {
     setUsername(cleanUsername)
     setOrcid(cleanOrcid)
     setSuccess(true)
+    if(new URLSearchParams(location.search).get('initial')==='1')router.replace(new URLSearchParams(location.search).get('from')==='laboratoriya'?'/laboratoriya':'/dashboard')
     setTimeout(() => setSuccess(false), 2000)
   }
 
@@ -126,20 +145,37 @@ export default function ProfilePage() {
           </div>
 
           <div>
-            <label className="text-sm text-gray-600 mb-1 block">ORCID iD (ixtiyoriy)</label>
+            <label className="flex items-center gap-3 font-medium text-sm text-[#24333f]">
+              <input type="checkbox" className="size-5 accent-[#286b65]" checked={visible} disabled={!availabilityLoaded||saving} onChange={e=>{setVisible(e.target.checked);setSuccess(false)}}/>
+              Laboratoriyada ishtirokchilar ro‘yxatida ko‘rinish
+            </label>
+            <p className="text-xs mt-2 text-gray-500">O‘chirsangiz ham avvalgi ishlaringiz va muallifligingiz saqlanadi.</p>
+          </div>
+          <div>
+            <label className="text-sm text-gray-600 mb-1 block">{verified?'ORCID orqali tasdiqlangan':'ORCID iD (ixtiyoriy)'}</label>
+            {!verified&&<OrcidLogin link disabled={saving}/>} 
             <input
               aria-label="ORCID iD"
               placeholder="0000-0002-1825-0097"
-              value={orcid}
+              value={orcid} readOnly={!!verified}
               onChange={e => setOrcid(e.target.value)}
               className="w-full border rounded-lg p-3 outline-none focus:border-blue-500"
             />
             <p className="text-xs text-gray-500 mt-1">
-              Raqamingiz boshqa foydalanuvchilarga ko&apos;rsatilmaydi. Nashrlaringiz dashboard&apos;dagi
+              Nashrlaringiz dashboard&apos;dagi
               «ORCID nashrlari» bo&apos;limida avtomatik ko&apos;rinadi.
             </p>
           </div>
-          <div>
+          {!user?.email?<form onSubmit={async e=>{
+            e.preventDefault()
+            const {error}=await supabase.auth.updateUser({email:contact.trim()},{emailRedirectTo:location.origin+'/profile'})
+            if(error)setError('Emailni saqlab bo‘lmadi. Manzilni tekshiring.')
+            else setSent(true)
+          }}>
+            <label className="text-sm">Email manzilingizni tasdiqlang
+            <input required type="email" value={contact} onChange={e=>setContact(e.target.value)} className="w-full border rounded-lg p-3"/></label>
+            <button className="text-sm py-2 text-blue-700" disabled={sent}>{sent?'Tasdiqlash havolasi yuborildi':'Havola yuborish'}</button>
+          </form>:<div>
             <label className="text-sm text-gray-600 mb-1 block">Username (ixtiyoriy)</label>
             <input
               aria-label="Username"
@@ -149,7 +185,7 @@ export default function ProfilePage() {
               className="w-full border rounded-lg p-3 outline-none focus:border-blue-500"
             />
             <p className="text-xs text-gray-500 mt-1">Kirishda email o&apos;rniga ishlatiladi</p>
-          </div>
+          </div>}
           {error && <p className="text-red-500 text-sm">{error}</p>}
           <button onClick={handleSave} disabled={saving} className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50">
             {saving ? 'Saqlanmoqda...' : success ? 'Saqlandi!' : 'Saqlash'}

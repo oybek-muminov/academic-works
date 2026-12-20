@@ -1,4 +1,5 @@
 'use client'
+import OrcidLogin from '../components/OrcidLogin'
 import Eye from '../components/Eye'
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
@@ -7,6 +8,7 @@ import Link from 'next/link'
 
 export default function LoginPage() {
   const router = useRouter()
+  const [name,setName]=useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isRegister, setIsRegister] = useState(false)
@@ -63,10 +65,15 @@ export default function LoginPage() {
     }
 
     if (isRegister) {
+      if (!name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        setError('Ism-familiya va email manzilini kiriting.')
+        setLoading(false)
+        return
+      }
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
-        options: { emailRedirectTo: `${window.location.origin}/login${lab ? '?next=laboratoriya' : ''}` },
+        options: { data: {full_name:name.trim()}, emailRedirectTo: `${window.location.origin}/login${lab ? '?next=laboratoriya' : ''}` },
       })
       if (error) {
         setError(error.message)
@@ -121,12 +128,14 @@ export default function LoginPage() {
           </h1>
           {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
           {message && <p className="text-green-600 text-sm mb-4">{message}</p>}
+          {!isResetMode&&<OrcidLogin disabled={loading}/>}
+          {isRegister&&<input aria-label="Ism-familiya" autoComplete="name" maxLength={150} placeholder="Ism-familiya" value={name} onChange={e=>setName(e.target.value)} className="w-full border rounded-lg p-3 mb-3"/>}
           <input
-            type="text"
+            type={isRegister?'email':'text'}
             inputMode="email"
             autoComplete="username"
-            aria-label="Email yoki username"
-            placeholder="Email yoki username"
+            aria-label={isRegister?'Email':'Email yoki username'}
+            placeholder={isRegister?'Email':'Email yoki username'}
             value={email}
             onChange={e => setEmail(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') handleSubmit() }}
