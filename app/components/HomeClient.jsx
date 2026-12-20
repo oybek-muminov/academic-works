@@ -1,4 +1,5 @@
 'use client'
+import Bell,{useInbox} from '../components/Notifications'
 import { useEffect, useState } from 'react'
 import { getSessionUser } from '../lib/supabase'
 import Link from 'next/link'
@@ -12,6 +13,7 @@ export default function HomeClient({ works = [], initialError = false }) {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState(0)
   const [user, setUser] = useState(null)
+  const inbox = useInbox(user?.id)
   const [expandedId, setExpandedId] = useState(null)
   useEffect(() => {
     let active = true
@@ -42,8 +44,9 @@ export default function HomeClient({ works = [], initialError = false }) {
               <Link href="/" className="hover:underline">Ilmiy ishlar bazasi</Link>
             </h1>
             <div className="flex items-center gap-2 flex-shrink-0">
+              <div className="text-white"><Bell inbox={inbox}/></div>
               <Link href={user ? '/laboratoriya' : '/login?next=laboratoriya'} className="border border-white text-white px-3 py-2 rounded-lg text-sm hover:bg-blue-700">
-                Laboratoriya
+                Laboratoriya{inbox.unread.some(n=>!n.deleted&&!n.published)&&<i className="awDot"/>}
               </Link>
               {user ? (
                 <Link href="/dashboard" className="bg-white text-blue-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-50">Dashboard</Link>

@@ -1,4 +1,5 @@
 'use client'
+import Bell,{useInbox} from '../components/Notifications'
 import Mark from '../components/Mark'
 import ProfileAvatar from '../components/ProfileAvatar'
 import { useState, useEffect, useCallback, useRef } from 'react'
@@ -17,6 +18,7 @@ const MAX_FILE_MB = 20
 export default function Dashboard() {
   const router = useRouter()
   const [user, setUser] = useState(null)
+  const inbox = useInbox(user?.id)
   const [works, setWorks] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -359,6 +361,7 @@ export default function Dashboard() {
       <header className="bg-white shadow-sm px-6 py-4 flex justify-between items-center">
         <button className="text-sm font-medium text-blue-700" onClick={() => router.push(new URLSearchParams(window.location.search).get('from') === 'laboratoriya' ? '/laboratoriya' : '/')}><Mark name="back"/> Ortga</button>
         <div className="flex gap-3 items-center">
+          <Bell inbox={inbox}/>
           <button onClick={handleLogout} className="text-sm bg-red-50 text-red-500 border border-red-200 px-3 py-1.5 rounded-lg hover:bg-red-100 transition">Chiqish</button>
         </div>
       </header>

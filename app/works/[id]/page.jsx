@@ -46,6 +46,12 @@ export default function WorkDetail() {
       }
 
       setWork(work)
+      if(currentUser){
+        supabase.rpc('lab_preview_inbox').then(({data})=>{
+          const ids=data?.items?.filter(n=>n.published===id&&!n.read_at).map(n=>n.id)
+          if(active&&ids?.length)return supabase.rpc('lab_preview_inbox',{cmd:'read',ids})
+        })
+      }
 
 
       setLoading(false)

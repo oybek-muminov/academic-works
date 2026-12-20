@@ -1,0 +1,22 @@
+.awBell{position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;color:inherit;cursor:pointer}
+.awBell:hover,.awBell:focus-visible{background:#829aaa35}
+.awBell b,.lab .awCount{display:inline-block;min-width:18px;padding:0 5px;border-radius:12px;text-align:center;font:600 11px/18px system-ui;color:white;background:#11736d;vertical-align:middle}
+.awBell b{position:absolute;top:-3px;right:-4px;background:#be493a}
+.awInbox{position:fixed;inset:62px 12px auto auto;margin:0;width:min(384px,100vw - 24px);max-height:75dvh;overflow:auto;overscroll-behavior:contain;color:#24333f;background:white;border:1px solid #dce4e7;border-radius:15px;box-shadow:0 12px 46px #112f4433;font:14px/1.45 system-ui}
+.awInbox>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:16px;position:sticky;top:0;background:white;z-index:1}
+.awInbox>div button,.awInbox p button{color:#116861;font-size:12px;font-weight:600;cursor:pointer}
+.awInbox p{padding:22px;text-align:center;color:#536773}
+.awInbox .awNotice{display:block;text-align:left;width:100%;padding:13px 18px 13px 26px;position:relative;overflow-wrap:anywhere;border-top:1px solid #e7edef;color:#253845}
+.awNotice span,.awNotice small{display:block;color:#526772;margin-top:3px}
+.awNotice span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.awNotice[data-new=true]{background:#eff9f7}
+.awNotice[data-new=true]:before,.awDot{content:"";display:inline-block;vertical-align:middle;width:8px;height:8px;border-radius:50%;background:#159889}
+.awNotice[data-new=true]:before{position:absolute;left:10px;top:20px}
+.awDot{margin-left:5px;background:#45cbb3}
+.awInbox .awNotice:hover{background:#e4eff4}
+.lab .awCount{margin-left:5px}
+.lab [data-seen]:not(.heading),.lab .awFresh{background:#edf8f6;border-radius:7px;box-shadow:inset 3px 0 #319d91;padding-left:10px}
+.lab .awLabel{display:inline-block;color:#0a7066;font-size:12px;font-weight:600;margin-left:6px}
+.lab button.awMute{font-size:12px;color:#486675}
+.lab .awFocus{outline:2px solid #319d91;outline-offset:2px}
+@media(min-width:900px){.awInbox{right:max(24px,calc(50vw - 425px))}}
