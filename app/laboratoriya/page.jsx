@@ -1,4 +1,5 @@
 'use client'
+import Bell,{useInbox,useVisibleNotices} from '../components/Notifications'
 import Mark from '../components/Mark'
 const formats='.pdf,.docx,.jpg,.jpeg,.png,.webp,.gif'
 function validate(list){
@@ -37,7 +38,7 @@ import './lab.css'
 
 const group=s=>s==='draft'?1:['submitted','accepted'].includes(s)?2:0
 async function result(query){const {data,error}=await query;if(error)throw error;return data}
-function action(op,j){return result(db.rpc('lab_action',{op,j}))}
+function action(op,j){return result(db.rpc('lab_preview_action',{op,j}))}
 const bucket=db.storage.from('lab-private')
 export default function Laboratory(){
  const router=useRouter()
@@ -65,7 +66,9 @@ export default function Laboratory(){
     const me=await getCurrentUser()
     if(!alive)return
     if(!me)return router.replace('/login?next=laboratoriya')
-    if(alive)user(me.id)
+    const q=new URLSearchParams(location.search)
+    if(q.get('project')){select(q.get('project'));visit(q.get('member')||'')}
+    user(me.id)
    }
    init().catch(e=>warn(e.message))
    return ()=>{alive=false;sub.data.subscription.unsubscribe()}
@@ -84,15 +87,16 @@ export default function Laboratory(){
  async function save(fn){
   if(busy)return
   lock(true);warn('')
-  try{await fn();await refresh()}catch(e){warn(e.message||'Saqlanmadi')}finally{lock(false)}
+  try{await fn();await refresh();inbox.send()}catch(e){warn(e.message||'Saqlanmadi')}finally{lock(false)}
  }
  function open(x){select(x);items([]);visit('');edit(false);warn('')}
  async function upload(list,project,kind,body,source){
   validate(list)
+  const batch=crypto.randomUUID()
   for(const file of list){
    const path=project+'/'+uid+'/'+crypto.randomUUID()+'.'+file.name.split('.').pop().toLowerCase()
    await result(bucket.upload(path,file))
-   await action(source?'replace':'add',{id:project,kind,path,filename:file.name,body,source})
+   await action(source?'replace':'add',{id:project,kind,batch,path,filename:file.name,body,source})
   }
  }
  function submit(e){
@@ -114,6 +118,30 @@ export default function Laboratory(){
  const mine=p?.owner_id===uid
  const candidates=people.filter(x=>x.id!==uid&&(available.includes(x.id)||(p?.status!=='draft'&&p?.members.includes(x.id))))
  const lines=entries.filter(e=>e.project_id===id)
+ const inbox=useInbox(uid)
+ const news=inbox.unread.filter(n=>n.project===id)
+ const muted=inbox.muted.includes(id)
+ const counts=inbox.groups.filter(n=>!n.read_at&&!n.deleted&&!n.published)
+ const badge=list=>list.length?<b className="awCount">{list.length}</b>:null
+ const seen=entry=>news.filter(n=>n.entry===entry).map(n=>n.id).join(',')||undefined
+ useVisibleNotices(inbox.send,p&&news.length?[id,member,editing,p.status,lines.length,...news.map(n=>n.id)].join(':'):'')
+ useEffect(()=>{
+  if(!p)return
+  if(member&&(!p.members.includes(member)&&member!==p.owner_id||group(p.status)===2)){visit('');return}
+  const q=new URLSearchParams(location.search)
+  if(q.get('project')!==p.id)return
+  switchTab(group(p.status))
+  const entry=q.get('entry')
+  if(entry&&!lines.length&&group(p.status)!==2)return
+  window.history.replaceState(window.history.state,'',location.pathname)
+  if(!entry)return
+  const el=document.getElementById('entry-'+entry)||document.getElementById('source-'+entry)
+  if(el){
+   el.scrollIntoView({block:'center'})
+   el.classList.add('awFocus')
+   setTimeout(()=>el.classList.remove('awFocus'),3200)
+  }
+ },[p,member,lines.length])
  function files(kind,who){
   const list=lines.filter(e=>kind==='final'?e.kind==='final':e.kind==='file'&&e.actor===who||who===p.owner_id&&e.kind==='shared')
   const can=kind==='final'||who===uid
@@ -121,10 +149,11 @@ export default function Laboratory(){
   {list.map(e=>{
     const f=e.source_id?lines.find(x=>x.id===e.source_id):e
     if(!f)return null
-    return <div className="line" key={e.id}><div className="doc"><Mark name="file"/><div>{f.filename}<small>{name(f.actor)} · {e.body||f.body} {f.created_at!==f.updated_at&&f.actor!==uid?' · Yangilangan':''}</small></div></div>
+    const updates=news.filter(n=>n.entry===e.id||n.entry===f.id)
+    return <div id={'entry-'+e.id} className={updates.length?'line awFresh':'line'} key={e.id}><div className="doc" id={'source-'+f.id}><Mark name="file"/><div>{f.filename}{updates.length>0&&<span className="awLabel">{updates.some(n=>n.kind==='replaced')?'Yangilangan':'Yangi'}</span>}<small>{name(f.actor)} · {e.body||f.body} </small></div></div>
     <button type="button" className="fileMore" onClick={ev=>positionActions(ev.currentTarget.nextElementSibling)} aria-label={'Fayl amallari: '+f.filename} popoverTarget={'actions-'+kind+'-'+e.id}><Mark name="more"/></button>
     <div className="fileActions" id={'actions-'+kind+'-'+e.id} popover="auto">
-    {[false,true].map(download=><button key={String(download)} onClick={event=>{closeActions(event);const win=window.open('','_blank');if(win)win.opener=null;result(bucket.createSignedUrl(f.path,600,download?{download:f.filename}:{})).then(r=>{if(win)win.location.replace(r.signedUrl);else location.assign(r.signedUrl)}).catch(err=>{win?.close();warn(err.message)})}}>{download?'Yuklab olish':'Ko‘rish'}</button>)}
+    {[false,true].map(download=><button key={String(download)} onClick={event=>{closeActions(event);const win=window.open('','_blank');if(win)win.opener=null;result(bucket.createSignedUrl(f.path,600,download?{download:f.filename}:{})).then(r=>{inbox.send('read',updates.map(n=>n.id));if(win)win.location.replace(r.signedUrl);else location.assign(r.signedUrl)}).catch(err=>{win?.close();warn(err.message)})}}>{download?'Yuklab olish':'Ko‘rish'}</button>)}
     {kind==='final'&&<button onClick={event=>{closeActions(event);if(window.confirm('Yakuniy ro‘yxatdan chiqarilsinmi? Fayl yuklagan odamning maydonida qoladi.'))save(()=>action('unfinal',{id,source:e.id}))}}>Yakuniy ro‘yxatdan chiqarish</button>}
     {f.actor===uid&&<><button type="button" onClick={ev=>ev.currentTarget.nextElementSibling.click()}>Almashtirish</button>
     <input hidden type="file" accept={formats} onChange={ev=>{const file=ev.target.files[0];ev.target.value='';closeActions(ev);if(file)save(()=>upload([file],id,f.kind,f.body,f.id))}}/></>}
@@ -140,7 +169,7 @@ export default function Laboratory(){
  const wide=p&&!editing&&group(p.status)!==2
  const showTasks=mine||lines.some(x=>x.kind==='task'&&x.target===member)
  return <><header className="bg-[#24333f] text-white"><div className={'mx-auto flex max-w-[850px] items-center justify-between px-4 py-4'+(wide?' labWorkHeader':'')}>
- <Link href="/"><Mark name="back"/> Laboratoriya</Link><Link href="/dashboard?from=laboratoriya">Dashboard</Link></div></header>
+ <Link href="/"><Mark name="back"/> Laboratoriya</Link><div className="flex items-center gap-2"><Bell inbox={inbox}/><Link href="/dashboard?from=laboratoriya">Dashboard</Link></div></div></header>
  <main className={wide?'lab labWork':'lab'}><fieldset disabled={busy}>
  {error&&<p role="alert">{error}<button aria-label="Yopish" onClick={()=>warn("")}><Mark name="close"/></button></p>}
  {!uid||!loaded?'Yuklanmoqda…':<>
@@ -150,29 +179,30 @@ export default function Laboratory(){
  <textarea name="note" placeholder="Izoh" defaultValue={p?.note}/>{!p&&<input type="file" name="files" multiple/>}
  <h2>Ishtirokchilar</h2>{!candidates.length&&<p>Hozircha yangi ishga qo‘shish mumkin bo‘lgan ishtirokchi yo‘q.</p>}{candidates.map(x=><label key={x.id}><input type="checkbox" name="members" value={x.id} defaultChecked={p?.members.includes(x.id)}/> {x.full_name} · {x.university}</label>)}
  <button>{p?'Saqlash':'Qoralama'}</button>{(!p||p.status==='draft')&&<button className="primary" value="start">Yuborish</button>}</form>
- :!p?<><nav>{['Jarayonda','Qoralamalar','Yuborilganlar'].map((t,i)=><button key={t} aria-pressed={tab===i} onClick={()=>switchTab(i)}>{t}</button>)}</nav>
- <section className="papers">{rows.filter(x=>group(x.status)===tab).map(x=><button className="row" key={x.id} onClick={()=>open(x.id)}><Mark name="file"/><span>{x.title}<small>{name(x.owner_id)}{x.ready&&<strong className="readyBadge">Yuborishga tayyor</strong>}</small></span><Mark name="next"/></button>)}
+ :!p?<><nav>{['Jarayonda','Qoralamalar','Yuborilganlar'].map((t,i)=><button key={t} aria-pressed={tab===i} onClick={()=>switchTab(i)}>{t}{counts.some(n=>group(n.status)===i)&&<i className="awDot"/>}</button>)}</nav>
+ <section className="papers">{rows.filter(x=>group(x.status)===tab).map(x=><button className="row" key={x.id} onClick={()=>open(x.id)}><Mark name="file"/><span>{x.title}{badge(counts.filter(n=>n.project===x.id))}<small>{name(x.owner_id)}{x.ready&&<strong className="readyBadge">Yuborishga tayyor</strong>}</small></span><Mark name="next"/></button>)}
  {!rows.some(x=>group(x.status)===tab)&&<div className="blank"><Mark name="folder"/>{['Hozircha ish yo‘q','Qoralamalar yo‘q','Yuborilgan ishlar yo‘q'][tab]}</div>}</section><button className="row create" onClick={()=>open('new')}><Mark name="plus"/> Yangi ish</button></>
  :member?<div key={member}>
  <div className="worker"><div><h1>{member===uid?'Ish maydoni':name(member)}</h1><p>{p.title}</p></div><Link href={'/user/'+member}>Ombor <Mark name="external"/></Link></div>
  <div className={showTasks?'workColumns':'workColumns withoutTasks'}>
  {showTasks?<section className="tasks"><h2><Mark name="task"/>Topshiriq</h2>
- {lines.filter(x=>x.kind==='task'&&x.target===member).map(x=><p key={x.id}>{x.body}</p>)}
+ {lines.filter(x=>x.kind==='task'&&x.target===member).map(x=><p id={'entry-'+x.id} data-seen={seen(x.id)} key={x.id}>{x.body}</p>)}
  {mine&&message('task',member,'Topshiriq yozing')}</section>:null}
  {files('file',member)}
  <section className="notes"><h2><Mark name="note"/>Izohlar</h2>
  {message('note',member,'Izoh yozing')}
- {lines.filter(x=>['note','forward'].includes(x.kind)&&(x.target===member||x.actor===member)).map(x=><article key={x.id}><strong>{name(x.actor)}</strong><time>{new Date(x.created_at).toLocaleString('uz-UZ',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</time><p>{x.body}</p>{x.source_id&&<button onClick={()=>visit(lines.find(y=>y.id===x.source_id)?.actor||'')}>Faylga o‘tish</button>}</article>)}</section></div></div>
- :<><div className="heading"><h1>{p.title}</h1><p>{p.journal}</p>
+ {lines.filter(x=>['note','forward'].includes(x.kind)&&(x.target===member||x.actor===member)).map(x=><article id={'entry-'+x.id} data-seen={seen(x.id)} key={x.id}><strong>{name(x.actor)}</strong><time>{new Date(x.created_at).toLocaleString('uz-UZ',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</time><p>{x.body}</p>{x.source_id&&<button onClick={()=>visit(lines.find(y=>y.id===x.source_id)?.actor||'')}>Faylga o‘tish</button>}</article>)}</section></div></div>
+ :<><div className="heading" data-seen={seen(null)}><h1>{p.title}{badge(news.filter(n=>n.kind==='title'))}</h1><p>{p.journal}{badge(news.filter(n=>n.kind==='journal'))}</p>
+ {p.status!=='draft'&&<button className="awMute" onClick={()=>inbox.send(muted?'resume':'mute',[],id)}>{muted?'Xabarlarni yoqish':'Xabarlarni 24 soatga o‘chirish'}</button>}
  </div>
  {mine&&<button className="deleteWork" onClick={()=>{if(window.confirm('«'+p.title+'» ishi barcha ishtirokchilarning Laboratoriyasidan o‘chirilsinmi?'))save(async()=>{await action('delete',{id});open('')})}}><Mark name="trash"/> Ishni o‘chirish</button>}
  {group(p.status)===2&&<button onClick={()=>save(async()=>{await action('reopen',{id});switchTab(0)})}>Ishga qaytarish</button>}
  {group(p.status)===2?<Publish key={id} {...{p,people,uid,save}} done={()=>{open('');switchTab(2)}}/>:<>
  {mine?<button onClick={()=>edit(true)}><Mark name="edit"/> Tahrirlash</button>:<details><summary>Taklif kiritish</summary>{message('title',p.owner_id,'Maqola nomi')}{message('journal',p.owner_id,'Jurnal')}</details>}
- {mine&&lines.filter(x=>['title','journal'].includes(x.kind)).map(x=><p key={x.id}>{name(x.actor)} · {x.body} <button onClick={()=>save(()=>action('edit',{...p,[x.kind]:x.body}))}>Tanlash</button></p>)}
+ {mine&&lines.filter(x=>['title','journal'].includes(x.kind)).map(x=><p id={'entry-'+x.id} data-seen={seen(x.id)} key={x.id}>{name(x.actor)} · {x.body} <button onClick={()=>save(()=>action('edit',{...p,[x.kind]:x.body}))}>Tanlash</button></p>)}
  <div className={p.status==='draft'?'workColumns draftColumns':'workColumns'}>
- <section className="team"><h2><Mark name="people"/>Ishtirokchilar</h2><details><summary>{name(p.owner_id)}</summary><p>{p.note}</p><Link href={'/user/'+p.owner_id}>Ombor <Mark name="external"/></Link></details>
- {p.members.map(u=><button key={u} className="row" onClick={()=>visit(u)}>{u===uid?<><Mark name="upload"/> Yuklash</>:name(u)} {lines.some(x=>x.actor===u&&x.kind==='file')?<span className="dot" title="Fayl yuklangan"/>:null}<Mark name="next"/></button>)}</section>
+ <section className="team"><h2><Mark name="people"/>Ishtirokchilar</h2><details><summary>{name(p.owner_id)}{news.some(n=>n.member===p.owner_id)&&<button onClick={()=>visit(p.owner_id)}>Yangi xabar</button>}</summary><p>{p.note}</p><Link href={'/user/'+p.owner_id}>Ombor <Mark name="external"/></Link></details>
+ {p.members.map(u=><button key={u} className="row" onClick={()=>visit(u)}>{u===uid?<><Mark name="upload"/> Yuklash</>:name(u)} {news.some(n=>n.member===u)?<span className="dot" title="Yangilik bor"/>:null}<Mark name="next"/></button>)}</section>
  {files('file',p.owner_id)}{group(p.status)===0&&<div className="finalColumn">
  {files('final')}
  <div className="readyBar">
