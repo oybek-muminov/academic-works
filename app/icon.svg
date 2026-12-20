@@ -1,8 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="9" fill="#fff"/>
-  <g fill="none" stroke="#202426" stroke-width="2.6" stroke-linejoin="round">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      rect { fill: #203447 }
+      g { stroke: #f1f7fa }
+      .blue { fill: #427fa8 }
+      .mint { fill: #31968b }
+    }
+  </style>
+  <rect width="64" height="64" rx="9" fill="#f7fafc"/>
+  <path class="blue" fill="#91c6e6" d="M16 8Q21 6 26 8V56H16Z"/>
+  <g fill="none" stroke="#20384c" stroke-width="2.6" stroke-linejoin="round">
     <path d="M6 8Q11 6 16 8Q21 6 26 8Q31 6 36 8V56H6ZM16 8V56M26 8V56"/>
     <path d="M6 22H16M6 27H16M6 42H16M6 48H26M16 16H26M16 21H26M16 43H26"/>
-    <path d="M37 53L49 7Q54 7 58 10L46 56Z"/>
+    <path class="mint" fill="#77d2bc" d="M37 53L49 7Q54 7 58 10L46 56Z"/>
   </g>
 </svg>
