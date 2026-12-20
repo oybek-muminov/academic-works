@@ -30,6 +30,5 @@ export default function OrcidLogin({link=false,disabled=false}){
       {link?'ORCID hisobini ulash':'ORCID orqali kirish'}
     </button>
     {error&&<p role="alert" className="text-red-700 text-sm">{error}</p>}
-    {!link&&<p className="mt-3 text-sm text-gray-600">Avval email bilan hisob ochgan bo‘lsangiz, o‘sha hisobga kirib profil orqali ORCIDni ulang.</p>}
   </div>
 }
