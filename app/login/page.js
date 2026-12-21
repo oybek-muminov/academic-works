@@ -1,4 +1,5 @@
 'use client'
+import WorkspaceHeader from '../components/WorkspaceHeader'
 import OrcidLogin from '../components/OrcidLogin'
 import Eye from '../components/Eye'
 import { useState } from 'react'
@@ -117,18 +118,16 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
-      <header className="bg-white shadow-sm px-6 py-4">
-        <Link href="/" className="text-xl font-bold text-blue-600">Bosh sahifa</Link>
-      </header>
-      <div className="flex flex-1 items-center justify-center">
-        <div className="bg-white p-8 rounded-xl shadow-md w-full max-w-md">
-          <h1 className="text-2xl font-bold text-center mb-6">
+    <div className="aw-page aw-login">
+      <WorkspaceHeader section="login" back="/"/>
+      <div className="aw-login-shell">
+        <div className="aw-login-panel">
+          <h1 className="aw-settings-title">
             {isResetMode ? 'Parolni tiklash' : isRegister ? "Ro'yxatdan o'tish" : 'Kirish'}
           </h1>
           {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
           {message && <p className="text-green-600 text-sm mb-4">{message}</p>}
-          {!isResetMode&&<OrcidLogin disabled={loading}/>}
+          {!isResetMode&&<><OrcidLogin disabled={loading}/><div className="aw-or"><span>yoki</span></div></>}
           {isRegister&&<input aria-label="Ism-familiya" autoComplete="name" maxLength={150} placeholder="Ism-familiya" value={name} onChange={e=>setName(e.target.value)} className="w-full border rounded-lg p-3 mb-3"/>}
           <input
             type={isRegister?'email':'text'}
@@ -166,7 +165,7 @@ export default function LoginPage() {
           <button
             onClick={handleSubmit}
             disabled={loading}
-            className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50"
+            className="w-full aw-primary disabled:opacity-50"
           >
             {loading ? 'Yuklanmoqda...' : isResetMode ? 'Tiklash havolasini yuborish' : isRegister ? "Ro'yxatdan o'tish" : 'Kirish'}
           </button>

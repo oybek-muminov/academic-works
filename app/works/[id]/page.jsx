@@ -1,4 +1,5 @@
 'use client'
+import WorkspaceHeader from '../../components/WorkspaceHeader'
 import Eye from '../../components/Eye'
 import { useState, useEffect } from 'react'
 import { getCurrentUser, supabase } from '../../lib/supabase'
@@ -75,33 +76,28 @@ export default function WorkDetail() {
   if (loading) return <div className="min-h-screen flex items-center justify-center">Yuklanmoqda...</div>
 
   if (!work) return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white shadow-sm px-6 py-4 flex justify-between items-center">
-        <Link href="/" className="text-xl font-bold text-blue-600">Bosh sahifa</Link>
-      </header>
+    <div className="aw-page">
+      <WorkspaceHeader section="home" onBack={()=>router.back()}/>
       <div className="max-w-3xl mx-auto p-6">
-        <div className="bg-white rounded-xl shadow p-6 text-gray-600">{error || "Ish topilmadi."}</div>
+        <div className="aw-form-panel text-gray-600">{error || "Ish topilmadi."}</div>
       </div>
     </div>
   )
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white shadow-sm px-6 py-4 flex justify-between items-center">
-        <Link href="/" className="text-xl font-bold text-blue-600">Bosh sahifa</Link>
-        <button onClick={() => router.back()} className="text-sm text-blue-600 hover:underline">Orqaga</button>
-      </header>
-      <div className="max-w-3xl mx-auto p-6 space-y-4">
+    <div className="aw-page">
+      <WorkspaceHeader section="home" onBack={()=>router.back()}/>
+      <div className="aw-library space-y-4">
         <div className="bg-white rounded-xl shadow p-6">
           {visibleCategory(work.category_id) && (
-            <span className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full">{visibleCategory(work.category_id)}</span>
+            <span className="aw-meta">{visibleCategory(work.category_id)}</span>
           )}
-          <h2 className="text-xl font-bold mt-3 mb-2">{work.title}</h2>
+          <h2 className="aw-detail-title">{work.title}</h2>
           {work.description && <p className="text-gray-600 mb-3">{work.description}</p>}
 
           {work.journal && <p className="text-sm text-gray-600 mb-2">{work.journal}</p>}
           {work.doi && <div className="mb-4"><DoiLink doi={work.doi} /></div>}
-          <p className="text-xs text-gray-500 mb-4">{new Date(work.created_at).toLocaleDateString('uz')}</p>
+          
           {doiUrl(work.doi) ? null : work.file_url ? (
             <button type="button" onClick={handleOpenFile} aria-label="Hujjatni ko‘rish" title="Ko‘rish" className="grid size-11 shrink-0 place-items-center rounded-lg text-blue-700 hover:bg-blue-100"><Eye /></button>
           ) : (
@@ -110,7 +106,7 @@ export default function WorkDetail() {
             </p>
           )}
         </div>
-        <section className="rounded-lg border border-gray-200 bg-white p-5">
+        <section className="aw-form-panel">
           <h3 className="font-semibold">Mualliflar</h3>
           <Authors workId={work.id} value={work.authors} />
         </section>

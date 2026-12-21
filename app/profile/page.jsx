@@ -1,4 +1,5 @@
 'use client'
+import WorkspaceHeader from '../components/WorkspaceHeader'
 import { OrcidSettings } from '../components/OrcidSettings'
 import OrcidLogin from '../components/OrcidLogin'
 import { verifiedOrcid } from '../lib/orcidAuth'
@@ -133,13 +134,11 @@ export default function ProfilePage() {
   if (loading) return <div className="min-h-screen flex items-center justify-center">Yuklanmoqda...</div>
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white shadow-sm px-6 py-4 flex justify-between items-center">
-        <button onClick={() => router.push(new URLSearchParams(window.location.search).get('from') === 'laboratoriya' ? '/dashboard?from=laboratoriya' : '/dashboard')} className="text-sm bg-blue-50 text-blue-600 border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition">Dashboard</button>
-      </header>
-      <div className="max-w-lg mx-auto p-6">
-        <h2 className="text-lg font-semibold mb-6">Profil sozlamalari</h2>
-        <div className="bg-white rounded-xl shadow p-6 space-y-4">
+    <div className="aw-page aw-profile">
+      <WorkspaceHeader section="dashboard" loggedIn={!!user} onBack={()=>router.push(new URLSearchParams(location.search).get('from')==='laboratoriya'?'/dashboard?from=laboratoriya':'/dashboard')}/>
+      <div className="aw-settings-shell">
+        <h1 className="aw-settings-title">Profil sozlamalari</h1>
+        <div className="aw-form-panel space-y-4">
           <div>
             <label className="text-sm text-gray-600 mb-1 block">To&apos;liq ism *</label>
             <input aria-label="To'liq ism" placeholder="Ism Familiya" value={fullName} onChange={e => setFullName(e.target.value)} className="w-full border rounded-lg p-3 outline-none focus:border-blue-500" />
@@ -152,11 +151,10 @@ export default function ProfilePage() {
           <div>
             <label className="flex items-center gap-3 font-medium text-sm text-[#24333f]">
               <input type="checkbox" className="size-5 accent-[#286b65]" checked={visible} disabled={!availabilityLoaded||saving} onChange={e=>{setVisible(e.target.checked);setSuccess(false)}}/>
-              Laboratoriyada ishtirokchilar ro‘yxatida ko‘rinish
+              Laboratoriyada ko‘rinish
             </label>
-            <p className="text-xs mt-2 text-gray-500">O‘chirsangiz ham avvalgi ishlaringiz va muallifligingiz saqlanadi.</p>
           </div>
-          <div>
+          <div className="aw-settings-group">
             <label id="orcid" className="text-sm text-gray-600 mb-1 block">{verified?'ORCID orqali tasdiqlangan':'ORCID iD (ixtiyoriy)'}</label>
             {!verified&&<OrcidLogin link disabled={saving}/>} 
             <input
@@ -166,12 +164,11 @@ export default function ProfilePage() {
               onChange={e => setOrcid(e.target.value)}
               className="w-full border rounded-lg p-3 outline-none focus:border-blue-500"
             />
-            <p className="text-xs text-gray-500 mt-1">
-              Nashrlaringiz dashboard&apos;dagi
-              «ORCID nashrlari» bo&apos;limida avtomatik ko&apos;rinadi.
-            </p>
           </div>
-          {verified&&<OrcidSettings id={verified} onEmail={!user.email&&!sent?setContact:null} name={fullName} university={university} onName={v=>{setFullName(v);setSuccess(false)}} onUniversity={v=>{setUniversity(v);setSuccess(false)}}/>}
+          {verified&&<OrcidSettings id={verified} onEmail={!user.email&&!sent?v=>{setContact(v);document.getElementById('aw-login-settings').open=true;document.getElementById('aw-email-input').focus()}:null} name={fullName} university={university} onName={v=>{setFullName(v);setSuccess(false)}} onUniversity={v=>{setUniversity(v);setSuccess(false)}}/>}
+          <details id="aw-login-settings" className="aw-settings-group">
+          <summary>Kirish sozlamalari</summary>
+          {user?.email&&<p className="aw-meta break-all">Email · {user.email}</p>}
           {!user?.email&&<form onSubmit={async e=>{
             e.preventDefault()
             const {error}=await supabase.auth.updateUser({email:contact.trim()},{emailRedirectTo:location.origin+'/profile'})
@@ -179,9 +176,10 @@ export default function ProfilePage() {
             else setSent(true)
           }}>
             <label className="text-sm">Email manzili (ixtiyoriy)
-            <input required type="email" value={contact} onChange={e=>{setSent(false);setContact(e.target.value)}} className="w-full border rounded-lg p-3"/></label>
+            <input id="aw-email-input" required type="email" value={contact} onChange={e=>{setSent(false);setContact(e.target.value)}} className="w-full border rounded-lg p-3"/></label>
             <button className="text-sm py-2 text-blue-700" disabled={sent}>{sent?'Tasdiqlash havolasi yuborildi':'Havola yuborish'}</button>
           </form>}
+          </details>
           <div>
             <label className="text-sm text-gray-600 mb-1 block">Username (ixtiyoriy)</label>
             <input
@@ -194,11 +192,11 @@ export default function ProfilePage() {
             <p className="text-xs text-gray-500 mt-1">{user?.email?'Kirishda email o‘rniga ishlatiladi.':'Username bilan kirish uchun emailni tasdiqlang, parol o‘rnating va profilni saqlang.'}</p>
           </div>
           {error && <p className="text-red-500 text-sm">{error}</p>}
-          <button onClick={handleSave} disabled={saving} className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50">
+          <button onClick={handleSave} disabled={saving} className="w-full aw-primary disabled:opacity-50">
             {saving ? 'Saqlanmoqda...' : success ? 'Saqlandi!' : 'Saqlash'}
           </button>
-          <div className="mt-6 pt-6 border-t">
-            <h3 className="font-semibold text-gray-700 mb-4">Parolni almashtirish</h3>
+          <details className="aw-settings-group">
+            <summary>Parolni o‘zgartirish</summary>
             {passwordError && <p className="text-red-500 text-sm mb-3">{passwordError}</p>}
             {passwordSuccess && <p className="text-green-500 text-sm mb-3">Parol muvaffaqiyatli yangilandi!</p>}
             <div className="relative mb-3">
@@ -219,11 +217,11 @@ export default function ProfilePage() {
             </div>
             <button
               onClick={handlePasswordChange}
-              className="w-full bg-gray-800 text-white py-3 rounded-lg font-medium hover:bg-gray-900"
+              className="w-full aw-secondary"
             >
               Parolni yangilash
             </button>
-          </div>
+          </details>
         </div>
       </div>
     </div>

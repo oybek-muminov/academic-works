@@ -107,3 +107,54 @@
  .lab .workColumns .readyBar{margin-top:10px}
  .lab .workColumns .readyBar small{margin:0}
 }
+
+/* Quiet surface, one action hierarchy, aligned with the shared workspace. */
+.lab{color:var(--aw-ink);width:min(100%,920px);padding-top:28px}
+.lab h1{font-weight:680}
+.lab nav.aw-lab-tabs{background:transparent;border-bottom:1px solid var(--aw-line);border-radius:0;padding:0;gap:12px}
+.lab nav.aw-lab-tabs button{background:transparent;box-shadow:none;border-radius:0;border-bottom:2px solid transparent;color:var(--aw-muted);font-weight:550;min-height:46px}
+.lab nav.aw-lab-tabs button[aria-pressed=true]{border-bottom-color:var(--aw-accent);color:var(--aw-accent);font-weight:650}
+.lab section,.lab form:not(.compose){box-shadow:none;border:1px solid var(--aw-line);border-radius:12px}
+.lab .workColumns section{border-color:var(--aw-line)}
+.lab .papers{padding:0 14px;margin-top:16px}
+.lab .papers .row{font-size:15px;color:var(--aw-ink);padding:16px 6px}
+.lab h2{color:var(--aw-ink);font-weight:650}
+.lab h2 svg,.lab .doc svg,.lab .blank svg,.lab .papers .row svg:first-child{background:transparent;padding:0;width:20px;height:20px;color:#718782}
+.lab .blank svg{height:28px;width:28px}
+.lab .blank{padding:32px 8px}
+.lab .heading,.lab .worker{padding:12px 0 19px;border-bottom:1px solid var(--aw-line)}
+.lab .heading h1,.lab .worker h1{font-weight:680}
+.lab .heading{position:relative}
+.lab-heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:6px}
+.lab .heading:has(.lab-heading-actions){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px}
+.lab .heading h1,.lab .heading p{grid-column:1}
+.lab-heading-actions{grid-column:2;grid-row:1/span 2;align-self:start}
+.lab .heading .fileMore{color:var(--aw-muted)}
+.lab .heading .aw-secondary{border:1px solid var(--aw-line);background:white;color:var(--aw-ink);font-size:13px;padding:9px 12px}
+.lab .fileActions .deleteWork{float:none}
+.lab .lab-proposals{margin:14px 0;padding:3px 8px;border:1px solid var(--aw-line);border-radius:9px;background:white}
+.lab .team .row,.lab .team summary{font-weight:550;color:var(--aw-ink);min-height:44px}
+.lab .team .row.own-work{background:var(--aw-soft)}
+.lab .primary,.lab .create{background:var(--aw-accent);color:white}
+.lab .primary:hover,.lab .create:hover{background:var(--aw-accent-hover)}
+.lab .create{min-height:46px}
+.lab .readyBar label,.lab .readyBadge{background:var(--aw-soft);color:var(--aw-ink)}
+.lab .readyBar .checked,.lab .readyBadge{color:#126154;background:#e1f1eb}
+.lab .fileMore{min-width:42px;height:42px}
+.lab .notes,.lab .tasks{background:white;border-left:1px solid var(--aw-line)}
+.lab .add summary{background:white;border:1px dashed #c4d1ce;color:var(--aw-accent);min-height:44px}
+.lab .picker{border-color:#b5c7c2;background:#f7faf9}
+.lab .add form:not(.compose){padding:0;border:0;box-shadow:none}
+.lab .fileActions form:not(.compose){margin:0;padding:6px;border:0}
+.lab input:not([type=checkbox]),.lab textarea,.lab select{border-color:#cbd5d6;min-height:44px}
+.lab [role=alert]{position:static}
+@media(min-width:960px){.lab.labWork{width:min(100%,1240px);padding-inline:24px}}
+@media(max-width:550px){
+ .lab{padding:17px 15px 48px}
+ .lab nav.aw-lab-tabs{gap:3px}
+ .lab nav.aw-lab-tabs button{font-size:13px}
+ .lab .heading:has(.lab-heading-actions){display:block}
+ .lab-heading-actions{justify-content:flex-end}
+ .lab .workColumns section{padding:15px;margin:12px 0}
+ .lab .papers .row{padding:13px 4px}
+}

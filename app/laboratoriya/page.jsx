@@ -1,4 +1,5 @@
 'use client'
+import WorkspaceHeader from '../components/WorkspaceHeader'
 import OrcidBadge,{directory as getDirectory} from '../components/OrcidBadge'
 import {syncEnabled} from '../lib/syncEnabled'
 import { publicWorksChanged } from '../lib/publicWorks'
@@ -161,6 +162,7 @@ export default function Laboratory(){
   window.history.replaceState(window.history.state,'',location.pathname)
   if(!entry)return
   const el=document.getElementById('entry-'+entry)||document.getElementById('source-'+entry)
+  if(el?.closest('details'))el.closest('details').open=true
   if(el){
    el.scrollIntoView({block:'center'})
    el.classList.add('awFocus')
@@ -193,18 +195,17 @@ export default function Laboratory(){
  }
  const wide=p&&!editing&&group(p.status)!==2
  const showTasks=mine||lines.some(x=>x.kind==='task'&&x.target===member)
- return <><header className="bg-[#24333f] text-white"><div className={'mx-auto flex max-w-[850px] items-center justify-between px-4 py-4'+(wide?' labWorkHeader':'')}>
- <Link href="/"><Mark name="back"/> Laboratoriya</Link><div className="flex items-center gap-2"><Bell inbox={inbox}/><Link href="/dashboard?from=laboratoriya">Dashboard</Link></div></div></header>
+ return <><WorkspaceHeader section="lab" loggedIn={!!uid} inbox={inbox} fromLab/>
  <main className={wide?'lab labWork':'lab'}><fieldset disabled={busy}>
  {error&&<p role="alert">{error}<button aria-label="Yopish" onClick={()=>warn("")}><Mark name="close"/></button></p>}
  {!uid||!loaded?'Yuklanmoqda…':<>
- {id&&<button onClick={()=>member?visit(''):editing&&p?edit(false):open('')}><Mark name="back"/> Ortga</button>}
+ {id&&<button className="aw-back-link" onClick={()=>member?visit(''):editing&&p?edit(false):open('')}><Mark name="back"/> {member?'Ishga qaytish':'Ortga'}</button>}
  {editing||id==='new'?<form onSubmit={submit} key={id}><h1>{p?'Tahrirlash':'Yangi ish'}</h1>
  <input required name="title" placeholder="Maqola nomi" defaultValue={p?.title}/><input name="journal" placeholder="Jurnal" defaultValue={p?.journal}/>
  <textarea name="note" placeholder="Izoh" defaultValue={p?.note}/>{!p&&<input type="file" name="files" multiple/>}
  <h2>Ishtirokchilar</h2>{!candidates.length&&<p>Hozircha yangi ishga qo‘shish mumkin bo‘lgan ishtirokchi yo‘q.</p>}{candidates.map(x=><label key={x.id}><input type="checkbox" name="members" value={x.id} defaultChecked={p?.members.includes(x.id)}/> {x.full_name}<OrcidBadge id={x.verified_orcid}/> · {x.university}</label>)}
  <button>{p?'Saqlash':'Qoralama'}</button>{(!p||p.status==='draft')&&<button className="primary" value="start">Yuborish</button>}</form>
- :!p?<><nav>{['Jarayonda','Qoralamalar','Yuborilganlar'].map((t,i)=><button key={t} aria-pressed={tab===i} onClick={()=>switchTab(i)}>{t}{counts.some(n=>group(n.status)===i)&&<i className="awDot"/>}</button>)}</nav>
+ :!p?<><nav className="aw-lab-tabs">{['Jarayonda','Qoralamalar','Yuborilganlar'].map((t,i)=><button key={t} aria-pressed={tab===i} onClick={()=>switchTab(i)}>{t}{counts.some(n=>group(n.status)===i)&&<i className="awDot"/>}</button>)}</nav>
  <section className="papers">{rows.filter(x=>group(x.status)===tab).map(x=><button className="row" key={x.id} onClick={()=>open(x.id)}><Mark name="file"/><span>{x.title}{badge(counts.filter(n=>n.project===x.id))}<small>{name(x.owner_id)}{x.ready&&<strong className="readyBadge">Yuborishga tayyor</strong>}</small></span><Mark name="next"/></button>)}
  {!rows.some(x=>group(x.status)===tab)&&<div className="blank"><Mark name="folder"/>{['Hozircha ish yo‘q','Qoralamalar yo‘q','Yuborilgan ishlar yo‘q'][tab]}</div>}</section><button className="row create" onClick={()=>open('new')}><Mark name="plus"/> Yangi ish</button></>
  :member?<div key={member}>
@@ -218,16 +219,21 @@ export default function Laboratory(){
  {message('note',member,'Izoh yozing')}
  {lines.filter(x=>['note','forward'].includes(x.kind)&&(x.target===member||x.actor===member)).map(x=><article id={'entry-'+x.id} data-seen={seen(x.id)} key={x.id}><strong>{name(x.actor)}</strong><time>{new Date(x.created_at).toLocaleString('uz-UZ',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</time><p>{x.body}</p>{x.source_id&&<button onClick={()=>visit(lines.find(y=>y.id===x.source_id)?.actor||'')}>Faylga o‘tish</button>}</article>)}</section></div></div>
  :<><div className="heading" data-seen={seen(null)}><h1>{p.title}{badge(news.filter(n=>n.kind==='title'))}</h1><p>{p.journal}{badge(news.filter(n=>n.kind==='journal'))}</p>
- {p.status!=='draft'&&<button className="awMute" onClick={()=>inbox.send(muted?'resume':'mute',[],id)}>{muted?'Xabarlarni yoqish':'Xabarlarni 24 soatga o‘chirish'}</button>}
- </div>
+
+ <div className="lab-heading-actions">
+ {mine&&group(p.status)!==2&&<button className="aw-secondary" onClick={()=>edit(true)}><Mark name="edit"/> Tahrirlash</button>}
+ <button className="fileMore" popoverTarget="project-actions" title="Ish amallari" aria-label="Ish amallari" onClick={e=>positionActions(e.currentTarget.nextElementSibling)}><Mark name="more"/></button>
+ <div id="project-actions" className="fileActions" popover="auto">
+ {p.status!=='draft'&&<button onClick={()=>inbox.send(muted?'resume':'mute',[],id)}>{muted?'Xabarlarni yoqish':'Xabarlarni 24 soatga o‘chirish'}</button>}
  {mine&&<button className="deleteWork" onClick={()=>{if(window.confirm('«'+p.title+'» ishi barcha ishtirokchilarning Laboratoriyasidan o‘chirilsinmi?'))save(async()=>{await action('delete',{id});open('')})}}><Mark name="trash"/> Ishni o‘chirish</button>}
  {group(p.status)===2&&<button onClick={()=>save(async()=>{await action('reopen',{id});switchTab(0)})}>Ishga qaytarish</button>}
+ </div></div></div>
  {group(p.status)===2?<Publish key={id} {...{p,people,uid,save}} done={()=>{open('');switchTab(2)}}/>:<>
- {mine?<button onClick={()=>edit(true)}><Mark name="edit"/> Tahrirlash</button>:<details><summary>Taklif kiritish</summary>{message('title',p.owner_id,'Maqola nomi')}{message('journal',p.owner_id,'Jurnal')}</details>}
- {mine&&lines.filter(x=>['title','journal'].includes(x.kind)).map(x=><p id={'entry-'+x.id} data-seen={seen(x.id)} key={x.id}>{name(x.actor)} · {x.body} <button onClick={()=>save(()=>action('edit',{...p,[x.kind]:x.body}))}>Tanlash</button></p>)}
+ {!mine&&<details className="lab-proposals"><summary>Taklif kiritish</summary>{message('title',p.owner_id,'Maqola nomi')}{message('journal',p.owner_id,'Jurnal')}</details>}
+ {mine&&lines.some(x=>['title','journal'].includes(x.kind))&&<details className="lab-proposals"><summary>Takliflar {badge(news.filter(n=>['title','journal'].includes(n.kind)))}</summary>{lines.filter(x=>['title','journal'].includes(x.kind)).map(x=><p id={'entry-'+x.id} data-seen={seen(x.id)} key={x.id}>{name(x.actor)} · {x.body} <button onClick={()=>save(()=>action('edit',{...p,[x.kind]:x.body}))}>Tanlash</button></p>)}</details>}
  <div className={p.status==='draft'?'workColumns draftColumns':'workColumns'}>
  <section className="team"><h2><Mark name="people"/>Ishtirokchilar</h2><details><summary>{name(p.owner_id)}<OrcidBadge id={verified(p.owner_id)}/>{news.some(n=>n.member===p.owner_id)&&<button onClick={()=>visit(p.owner_id)}>Yangi xabar</button>}</summary><p>{p.note}</p><Link href={'/user/'+p.owner_id}>Ombor <Mark name="external"/></Link></details>
- {p.members.map(u=><button key={u} className="row" onClick={()=>visit(u)}>{u===uid?<><Mark name="upload"/> Yuklash</>:<>{name(u)}<OrcidBadge id={verified(u)}/></>} {news.some(n=>n.member===u)?<span className="dot" title="Yangilik bor"/>:null}<Mark name="next"/></button>)}</section>
+ {p.members.map(u=><button key={u} className={u===uid?"row own-work":"row"} onClick={()=>visit(u)}>{u===uid?<><Mark name="upload"/> Yuklash</>:<>{name(u)}<OrcidBadge id={verified(u)}/></>} {news.some(n=>n.member===u)?<span className="dot" title="Yangilik bor"/>:null}<Mark name="next"/></button>)}</section>
  {files('file',p.owner_id)}{group(p.status)===0&&<div className="finalColumn">
  {files('final')}
  <div className="readyBar">

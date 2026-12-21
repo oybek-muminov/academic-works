@@ -1,4 +1,6 @@
 'use client'
+import WorkspaceHeader from '../components/WorkspaceHeader'
+import WorkFilter from '../components/WorkFilter'
 import OrcidBadge from '../components/OrcidBadge'
 import {syncEnabled} from '../lib/syncEnabled'
 import { publicWorksChanged } from '../lib/publicWorks'
@@ -377,22 +379,18 @@ export default function Dashboard() {
   if (loading) return <div className="min-h-screen flex items-center justify-center">Yuklanmoqda...</div>
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white shadow-sm px-6 py-4 flex justify-between items-center">
-        <button className="text-sm font-medium text-blue-700" onClick={() => router.push(new URLSearchParams(window.location.search).get('from') === 'laboratoriya' ? '/laboratoriya' : '/')}><Mark name="back"/> Ortga</button>
-        <div className="flex gap-3 items-center">
-          <Bell inbox={inbox}/>
-          <button onClick={handleLogout} className="text-sm bg-red-50 text-red-500 border border-red-200 px-3 py-1.5 rounded-lg hover:bg-red-100 transition">Chiqish</button>
-        </div>
-      </header>
+    <div className="aw-page aw-dashboard">
+      <WorkspaceHeader section="dashboard" loggedIn={!!user} inbox={inbox} onBack={()=>router.push(new URLSearchParams(location.search).get('from')==='laboratoriya'?'/laboratoriya':'/')}>
+        <button className="aw-exit" onClick={handleLogout}><Mark name="logout"/><span>Chiqish</span></button>
+      </WorkspaceHeader>
       {user&&!verifiedOrcid(user)&&<OrcidReminder uid={user.id}/>} 
-      <div className="max-w-6xl mx-auto p-6 flex flex-col lg:flex-row gap-6 items-start">
+      <div className="aw-dashboard-grid">
         {/* LEFT COLUMN - Profile */}
-        <div className="w-full lg:w-64 flex-shrink-0">
-          <div className="bg-white rounded-xl shadow p-6 lg:sticky lg:top-6">
+        <div className="aw-profile-side">
+          <div className="aw-profile-panel">
             
             {/* Avatar */}
-            <div className="relative mx-auto w-20 h-20 mb-3">
+            <div className="aw-profile-avatar relative w-20 h-20">
               <ProfileAvatar url={profile?.avatar_url} editable />
               <label className="absolute bottom-0 right-0 bg-blue-600 text-white rounded-full w-7 h-7 flex items-center justify-center cursor-pointer hover:bg-blue-700 text-sm" title="Avatar yuklash">
                 <span aria-hidden="true"><Mark name="plus"/></span>
@@ -405,22 +403,20 @@ export default function Dashboard() {
             </div>
 
             {/* Name */}
-            <h2 className="font-bold text-center text-base mb-1 text-gray-900">
+            <h2 className="aw-profile-name">
               {profile?.full_name || 'Ism kiritilmagan'}<OrcidBadge id={verifiedOrcid(user)}/>
             </h2>
 
-            {/* Email */}
-            <p className="text-xs text-gray-500 text-center mb-3 break-all">{user?.email}</p>
 
             {/* University */}
             {profile?.university && (
-              <p className="text-sm text-gray-600 text-center mb-1">{profile.university}</p>
+              <p className="aw-profile-university">{profile.university}</p>
             )}
 
 
             <button
               onClick={() => router.push(new URLSearchParams(window.location.search).get('from') === 'laboratoriya' ? '/profile?from=laboratoriya' : '/profile')}
-              className="w-full text-sm bg-blue-50 text-blue-600 border border-blue-200 py-2 rounded-lg hover:bg-blue-100 transition"
+              className="aw-secondary aw-profile-action"
             >
               <Mark name="edit"/> Profilni tahrirlash
             </button>
@@ -428,7 +424,7 @@ export default function Dashboard() {
             {user && (
               <Link
                 href={`/user/${user.id}`}
-                className="mt-2 block w-full text-center text-sm bg-white text-gray-600 border border-gray-200 py-2 rounded-lg hover:bg-gray-50 transition"
+                className="aw-profile-link"
               >
                 Ommaviy profilim <Mark name="external"/>
               </Link>
@@ -439,7 +435,7 @@ export default function Dashboard() {
                 href={orcidUrl(profile.orcid)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-2 block rounded-lg border border-green-200 bg-green-50 px-2 py-2 text-center text-xs text-green-700 transition hover:bg-green-100"
+                className="aw-profile-orcid"
               >
                 <span className="font-semibold">iD</span> ORCID iD
                 <span className="mt-0.5 block font-mono text-[10px] text-green-600">{profile.orcid}</span>
@@ -447,7 +443,7 @@ export default function Dashboard() {
             ) : (
               <button
                 onClick={() => router.push(new URLSearchParams(window.location.search).get('from') === 'laboratoriya' ? '/profile?from=laboratoriya' : '/profile')}
-                className="mt-2 w-full rounded-lg border border-dashed border-green-300 bg-green-50 px-2 py-2 text-xs text-green-700 transition hover:bg-green-100"
+                className="aw-profile-link"
               >
                 <Mark name="plus"/> ORCID iD qo&apos;shish
               </button>
@@ -456,39 +452,36 @@ export default function Dashboard() {
         </div>
         
         {/* RIGHT COLUMN - Works */}
-        <div className="flex-1 w-full">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="aw-dashboard-main">
+        <div className="aw-page-heading">
           <div>
-            <h2 className="text-lg font-semibold">Mening ishlarim</h2>
-            <p className="text-xs text-gray-500">
-              {works.length} ta ish · {publicCount} ta ochiq
-            </p>
+            <h1>Mening ishlarim</h1>
           </div>
           <button
             onClick={() => { setTab('works'); setShowForm(!showForm) }}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
+            className="aw-primary"
           >
-            + Yangi ish
+            <Mark name={showForm?'close':'plus'}/> {showForm?'Yopish':'Yangi ish'}
           </button>
         </div>
 
-        <div className="mb-4 flex flex-wrap gap-1 rounded-xl bg-gray-100 p-1" role="tablist" aria-label="Dashboard bo'limlari">
+        <div className="aw-tabs" role="tablist" aria-label="Dashboard bo'limlari">
           <button
             role="tab"
             aria-selected={tab === 'works'}
             onClick={() => setTab('works')}
-            className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+            className={`aw-tab ${
               tab === 'works' ? 'bg-white text-blue-700 shadow-sm' : 'text-gray-600 hover:text-gray-800'
             }`}
           >
-            Saytdagi ishlar ({works.length})
+            Ishlarim
           </button>
           {hasOrcid && (
             <button
               role="tab"
               aria-selected={tab === 'orcid'}
               onClick={() => setTab('orcid')}
-              className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+              className={`aw-tab ${
                 tab === 'orcid' ? 'bg-white text-blue-700 shadow-sm' : 'text-gray-600 hover:text-gray-800'
               }`}
             >
@@ -501,33 +494,11 @@ export default function Dashboard() {
 
         {tab === 'works' ? (
         <>
-        <input
-          type="text"
-          aria-label="Ishlar ichida qidirish"
-          placeholder="Sarlavha, muallif, jurnal yoki DOI bo'yicha qidirish..."
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          className="w-full px-4 py-2 border border-gray-200 rounded-xl outline-none focus:border-blue-500 bg-gray-50 mb-3"
-        />
-        <div className="mb-4 flex flex-wrap gap-2">
-          {CATEGORIES.map((cat, i) => (
-            <button
-              key={i}
-              onClick={() => setCategory(i)}
-              aria-pressed={category === i}
-              className={`px-3 py-1.5 rounded-full text-sm font-medium transition ${
-                category === i ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-100 shadow-sm'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
+        {!showForm&&<WorkFilter search={search} onSearch={setSearch} category={category} onCategory={setCategory}/>}
         {showForm && (
-          <div className="bg-white rounded-xl shadow p-6 mb-6">
-            <h3 className="font-semibold mb-4">Yangi ish yuklash</h3>
-            <p className="text-sm text-green-500 mb-3">DOI raqamini kiriting va «Yuklash»ni bosing — sarlavha, mualliflar va jurnal o&apos;zi to&apos;ldiriladi. Fayl yuklash shart emas.</p>
-            <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 p-3">
+          <div className="aw-form-panel">
+            <h2 className="aw-section-title">Yangi ish</h2>
+            <div className="mb-4">
               <label htmlFor="doiInput" className="mb-1 block text-xs font-medium text-blue-800">
                 DOI (ixtiyoriy)
               </label>
@@ -550,20 +521,13 @@ export default function Dashboard() {
                   {doiLoading ? 'Yuklanmoqda...' : 'To\'ldirish'}
                 </button>
               </div>
-              <p className="mt-1 text-[11px] text-blue-700">
-                DOI kiritilsa sarlavha, mualliflar va jurnal avtomatik to&apos;ldiriladi. Fayl yuklash ixtiyoriy.
-              </p>
               {doiMessage && (
                 <p className={`mt-1 text-xs ${doiError ? 'text-red-600' : 'text-green-700'}`}>{doiMessage}</p>
               )}
-              {journal && !doiError && (
-                <p className="mt-1 text-xs text-blue-800">
-                  Jurnal: <span className="font-medium">{journal}</span>{doiYear ? ` (${doiYear})` : ''}
-                </p>
-              )}
+
             </div>
             <div className="relative mb-3">
-              <input
+              <label className="aw-field-label">Nomi</label><input
                 aria-label="Sarlavha"
                 placeholder="Sarlavha *"
                 value={title}
@@ -571,9 +535,9 @@ export default function Dashboard() {
                 className="w-full border rounded-lg p-3 outline-none focus:border-blue-500"
               />
             </div>
-            <textarea aria-label="Tavsif" placeholder="Tavsif (ixtiyoriy)" value={description} onChange={e => setDescription(e.target.value)} className="w-full border rounded-lg p-3 mb-3 outline-none focus:border-blue-500 h-24 resize-none" />
+            <label className="aw-field-label">Izoh</label><textarea aria-label="Tavsif" placeholder="Tavsif (ixtiyoriy)" value={description} onChange={e => setDescription(e.target.value)} className="w-full border rounded-lg p-3 mb-3 outline-none focus:border-blue-500 h-24 resize-none" />
             <div className="relative mb-3">
-              <input
+              <label className="aw-field-label">Mualliflar</label><input
                 aria-label="Mualliflar"
                 placeholder="Mualliflar"
                 value={authors}
@@ -581,7 +545,8 @@ export default function Dashboard() {
                 className="w-full border rounded-lg p-3 outline-none focus:border-blue-500"
               />
             </div>
-            <select value={categoryId} onChange={e => setCategoryId(Number(e.target.value))} className="w-full border rounded-lg p-3 mb-3 outline-none focus:border-blue-500">
+            <label className="aw-field-label">Jurnal</label><input aria-label="Jurnal" value={journal} onChange={e=>setJournal(e.target.value)} className="w-full border rounded-lg p-3 mb-3" placeholder="Jurnal (ixtiyoriy)"/>
+            <label className="aw-field-label">Ish turi</label><select aria-label="Ish turi" value={categoryId} onChange={e => setCategoryId(Number(e.target.value))} className="w-full border rounded-lg p-3 mb-3 outline-none focus:border-blue-500">
               {CATEGORY_OPTIONS.map((cat, i) => <option key={cat} value={i + 1}>{cat}</option>)}
             </select>
             <div className="flex items-center justify-between border rounded-lg p-3 mb-3">
@@ -618,7 +583,8 @@ export default function Dashboard() {
                 if (droppedFile) handleFileSelect(droppedFile)
               }}
               onClick={() => fileInputRef.current?.click()}
-              className="w-full border-2 border-dashed border-gray-300 rounded-xl p-8 mb-4 text-center cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition"
+              onKeyDown={e=>{if(e.target===e.currentTarget&&(e.key==='Enter'||e.key===' ')){e.preventDefault();fileInputRef.current?.click()}}}
+              role="button" tabIndex={0} aria-label="Fayl tanlash" className="aw-upload-target"
             >
               {file ? (
                 <div className="relative text-green-600 group">
@@ -629,7 +595,7 @@ export default function Dashboard() {
                       setFile(null)
                       if (fileInputRef.current) fileInputRef.current.value = ''
                     }}
-                    className="absolute -right-2 -top-4 flex h-7 w-7 items-center justify-center rounded-full border border-red-200 bg-white text-red-500 opacity-0 shadow-sm transition group-hover:opacity-100 hover:bg-red-50"
+                    className="absolute -right-2 -top-4 flex h-7 w-7 items-center justify-center rounded-full border border-red-200 bg-white text-red-500 opacity-100 transition hover:bg-red-50"
                     aria-label="Faylni olib tashlash"
                     title="Faylni olib tashlash"
                   >
@@ -640,9 +606,7 @@ export default function Dashboard() {
                 </div>
               ) : (
                 <div className="text-gray-500">
-                  <p className="font-medium">Fayl (ixtiyoriy) — shu yerga tashlang</p>
-                  <p className="text-sm mt-1">yoki bosib tanlang</p>
-                  <p className="text-xs mt-2">DOI orqali qo&apos;shsangiz, fayl shart emas · PDF, DOC, DOCX, JPG, PNG</p>
+                  <p className="font-medium"><Mark name="upload"/> Fayl tanlash (ixtiyoriy)</p><p className="aw-meta">PDF, DOC, DOCX, rasm · 20 MB gacha</p>
                 </div>
               )}
             </div>
@@ -660,9 +624,9 @@ export default function Dashboard() {
             </div>
           </div>
         )}
-        {!error && (works.length === 0 ? (
-          <div className="bg-white rounded-xl shadow p-12 text-center text-gray-500">
-            <p>Hali hech qanday ish yuklanmagan</p>
+        {!showForm && !error && (works.length === 0 ? (
+          <div className="aw-empty">
+            <p>Hozircha ishlar yo‘q</p>
             {hasOrcid && (
               <button
                 onClick={() => setTab('orcid')}
@@ -673,27 +637,24 @@ export default function Dashboard() {
             )}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="bg-white rounded-xl shadow p-12 text-center text-gray-500">
-            <p>Hech narsa topilmadi</p>
+          <div className="aw-empty">
+            <p>Mos ish topilmadi</p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="aw-work-list">
             {filtered.map(work => (
-              <div key={work.id} className="bg-white rounded-xl shadow px-5 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 py-3">
-                <div>
-                  {visibleCategory(work.category_id) && <span className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full mb-2 inline-block">{visibleCategory(work.category_id)}</span>}
+              <div key={work.id} className="aw-dashboard-row">
+                <div className="aw-work-summary">
                   <h3 className="font-semibold text-gray-900"><Link href={`/works/${work.id}`} className="hover:underline">{work.title}</Link></h3>
-                  {syncEnabled&&work.authors&&work.user_id===user.id&&<AuthorReview work={work}/>}
-                  {work.description && <p className="text-sm text-gray-700 border border-blue-200 mt-1 px-2 py-1"> {work.description}</p>}
-                  {work.authors && <p className="text-xs text-gray-600 mt-2">{namesInOrder(work.authors).join(', ')}</p>}
-                  {(work.journal || work.doi) && (
+                  {work.authors && <p className="aw-byline">{namesInOrder(work.authors).join(', ')}</p>}
+                  {(visibleCategory(work.category_id) || work.journal || work.doi) && (
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                      {work.journal && <span className="text-xs text-gray-500">{work.journal}</span>}
+                      {(visibleCategory(work.category_id)||work.journal) && <span className="aw-meta">{[visibleCategory(work.category_id),work.journal].filter(Boolean).join(" · ")}</span>}
                       {work.doi && <DoiLink doi={work.doi} />}
                     </div>
                   )}
                 </div>
-                <div className="flex gap-2 items-center justify-between sm:justify-end">
+                <div className="aw-row-actions">
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-gray-600">{work.is_public ? 'Ochiq' : 'Shaxsiy'}</span>
                     <button
@@ -713,7 +674,12 @@ export default function Dashboard() {
                   </div>
                   <div className="flex flex-col gap-2 items-end">
 
-                    {work.user_id === user?.id && <button onClick={() => handleDelete(work)} className="flex items-center gap-1 bg-red-50 text-red-500 border border-red-200 px-3 py-1.5 rounded-lg text-sm hover:bg-red-100 transition whitespace-nowrap"><Mark name="trash"/> O&apos;chirish</button>}
+                    {work.user_id === user?.id && <button type="button" onClick={e=>{const rect=e.currentTarget.getBoundingClientRect(),panel=document.getElementById('work-actions-'+work.id);if(panel){panel.style.right=Math.max(12,innerWidth-rect.right)+'px';panel.style.top=Math.min(rect.bottom+6,innerHeight-200)+'px'}}} popoverTarget={'work-actions-'+work.id} className="aw-icon-action" aria-label="Ish amallari" title="Ish amallari"><Mark name="more"/></button>}
+                    {work.user_id === user?.id && <div popover="auto" id={'work-actions-'+work.id} className="aw-action-popover">
+                      <Link href={'/works/'+work.id}>Batafsil</Link>
+                      {syncEnabled&&work.authors&&<AuthorReview work={work}/>}
+                      <button className="aw-danger" onClick={()=>handleDelete(work)}><Mark name="trash"/> O‘chirish</button>
+                    </div>}
                   </div>
                 </div>
               </div>

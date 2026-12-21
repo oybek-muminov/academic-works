@@ -16,13 +16,13 @@ export function OrcidReminder({uid}){
     setShow(false)
   }
   if(!show)return null
-  return <aside className="max-w-6xl mx-auto px-4 pt-4">
-    <div className="rounded-xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+  return <aside className="max-w-[1240px] mx-auto px-4 pt-4">
+    <div className="rounded-lg border border-[#dfe5e5] bg-white flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
       <div><strong>ORCID hisobingizni ulang</strong>
-        <p className="text-gray-600 mt-1">Profilingizni tasdiqlang va nashrlaringizni ORCID’dan oling.</p>
+
       </div>
       <div className="flex items-center gap-4">
-        <Link className="bg-[#24333f] text-white py-2 px-4 rounded-lg" href="/profile#orcid">ORCID bilan ulash</Link>
+        <Link className="aw-secondary" href="/profile#orcid">Ulash</Link>
         <button onClick={later}>Keyinroq</button>
       </div>
     </div>
@@ -59,10 +59,10 @@ export function OrcidSettings({id,onEmail,name,university,onName,onUniversity}){
       else{update(data);fail(false)}
     }catch{fail(true)}finally{setBusy(false)}
   }
-  return <div className="mt-3 text-sm space-y-2 rounded-xl bg-slate-50 p-3">
-    <p>{syncEnabled?'Yangi nashrlar har hafta shaxsiy ro‘yxatga qo‘shiladi.':'ORCID’dagi ism va universitetni solishtiring.'}</p>
+  return <div className="mt-3 text-sm space-y-2">
+    <p>{syncEnabled?'Haftalik sinxronlash yoqilgan.':'ORCID’dagi ism va universitetni solishtiring.'}</p>
     {data?.checked&&<p className="text-xs text-gray-600">Oxirgi sinxronlash · {new Date(data.checked).toLocaleString('uz-UZ')}</p>}
-    <button type="button" className="rounded-lg bg-[#35576b] px-4 py-2 text-white disabled:opacity-60" disabled={busy||(syncEnabled&&!data&&!error)} onClick={sync}>{busy?'Tekshirilmoqda…':'Sinxronlashtirish'}</button>
+    <button type="button" className="aw-secondary disabled:opacity-60" disabled={busy||(syncEnabled&&!data&&!error)} onClick={sync}>{busy?'Tekshirilmoqda…':'Sinxronlashtirish'}</button>
     <div role="status">
       {data&&!error&&!data.failed&&(!data.name||data.name===name)&&(!data.university||data.university===university)&&'Profil uchun yangi ma’lumot yo‘q. '}
       {error||data?.failed?'ORCID bilan bog‘lanib bo‘lmadi. Keyinroq qayta urining.':data?.checked&&

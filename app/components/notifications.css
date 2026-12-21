@@ -20,3 +20,6 @@
 .lab button.awMute{font-size:12px;color:#486675}
 .lab .awFocus{outline:2px solid #319d91;outline-offset:2px}
 @media(min-width:900px){.awInbox{right:max(24px,calc(50vw - 425px))}}
+
+.awInbox{border-color:#dfe5e5;box-shadow:0 14px 40px #20343b20;border-radius:12px;inset:72px 24px auto auto}
+@media(max-width:760px){.awInbox{inset:53px 12px auto auto}}
