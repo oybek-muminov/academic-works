@@ -2,9 +2,8 @@
 import {useWorkFilters} from './WorkFilters'
 import Mark from './Mark'
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import DocumentRow from './DocumentRow'
 import { findSiteMatch, categoryFromOrcidType, normalizeOrcid, orcidUrl } from '../lib/orcid'
-import DoiLink from './DoiLink'
 
 const FILTERS = [
   { id: 'all', label: 'Hammasi' },
@@ -61,7 +60,7 @@ export default function OrcidWorks({ orcid, siteWorks = [], onImport, onOpenWork
   const missingCount = items.length - onsiteCount
   const missingItems = items.filter(item => !item.match)
 
-  const visible = filtered.map(row=>row.w).filter(item => {
+  const visible = filtered.filter(({w:item}) => {
     if (filter === 'onsite') return Boolean(item.match)
     if (filter === 'missing') return !item.match
     return true
@@ -200,29 +199,15 @@ export default function OrcidWorks({ orcid, siteWorks = [], onImport, onOpenWork
           {visible.length === 0 ? (
             <p className="text-sm text-gray-500">Hech narsa topilmadi.</p>
           ) : (
-            <ul className="max-h-[34rem] space-y-3 overflow-y-auto pr-1">
-              {visible.map((item, index) => (
-                <li
-                  key={`${keyOf(item)}-${index}`}
-                  className="border-t border-gray-100 pt-3 first:border-t-0 first:pt-0"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-gray-800">{item.title}</p>
-                      {(item.journal || item.year) && (
-                        <p className="mt-0.5 text-xs text-gray-500">
-                          {[item.journal, item.year].filter(Boolean).join(' · ')}
-                        </p>
-                      )}
-                      {item.doi && <div className="mt-2"><DoiLink doi={item.doi} /></div>}
-                    </div>
+            <ul>
+              {visible.map(({w:item,facets}, index) => (
+                <li key={keyOf(item)||index}>
+                  <DocumentRow w={item} facets={facets} orcid={normalized}/>
+                  <div className="flex justify-end pb-3">
                     {item.match ? (
-                      <Link
-                        href={`/works/${item.match.id}`}
-                        className="flex-shrink-0 rounded-full border border-green-200 bg-green-50 px-2 py-1 text-xs text-green-700 transition hover:bg-green-100"
-                      >
-                        <Mark name="check"/> saytda bor
-                      </Link>
+                      <span className="inline-flex items-center gap-1 text-xs text-green-700">
+                        <Mark name="check"/> Saytda bor
+                      </span>
                     ) : onImport ? (
                       <button
                         type="button"

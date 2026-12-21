@@ -6,11 +6,9 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
-import { visibleCategory } from '../../lib/works'
-import DoiLink from '../../components/DoiLink'
-import { namesInOrder } from '../../lib/authorNames'
+import DocumentRow from '../../components/DocumentRow'
 
-const WORK_COLUMNS = 'id,user_id,title,authors,category_id,journal,doi,file_url,file_name,created_at'
+const WORK_COLUMNS = 'id,user_id,title,description,authors,category_id,journal,doi,file_url,file_name,created_at'
 
 export default function UserProfile() {
   const { id } = useParams()
@@ -62,8 +60,7 @@ export default function UserProfile() {
   }, [id])
 
 
-  const {controls,filtered:results}=useWorkFilters(works)
-  const filtered=results.map(row=>row.w)
+  const {controls,filtered}=useWorkFilters(works)
 
   if (loading) return <div className="min-h-screen flex items-center justify-center">Yuklanmoqda...</div>
 
@@ -94,32 +91,8 @@ export default function UserProfile() {
               <p>Hech narsa topilmadi</p>
             </div>
           ) : (
-            <div className="space-y-3">
-              {filtered.map(work => (
-                <div key={work.id} onClick={() => router.push(`/works/${work.id}`)}
-                  onKeyDown={e => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); router.push(`/works/${work.id}`) } }}
-                  role="link" tabIndex={0}
-                  className="bg-white rounded-xl shadow p-5 cursor-pointer hover:shadow-md transition">
-                  <div className="flex justify-between items-start gap-3">
-                    <div className="flex-1">
-                      {visibleCategory(work.category_id) && (
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full">{visibleCategory(work.category_id)}</span>
-                        </div>
-                      )}
-                      <h3 className="font-semibold text-gray-800">{work.title}</h3>
-                      {work.authors && <p className="text-xs text-gray-500 mt-1">{namesInOrder(work.authors).join(', ')}</p>}
-                      {(work.journal || work.doi) && (
-                        <div className="mt-2 flex flex-wrap items-center gap-2">
-                          {work.journal && <span className="text-xs text-gray-500">{work.journal}</span>}
-                          {work.doi && <DoiLink doi={work.doi} stopPropagation />}
-                        </div>
-                      )}
-                    </div>
-
-                  </div>
-                </div>
-              ))}
+            <div>
+              {filtered.map(({w,facets})=><DocumentRow key={w.id} w={w} facets={facets}/>)}
             </div>
           )}
         </div>

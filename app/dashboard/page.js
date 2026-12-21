@@ -11,11 +11,10 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { getSessionUser, supabase } from '../lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { CATEGORY_OPTIONS, visibleCategory, doiApiPath, isValidDoi, normalizeDoi, categoryFromCrossrefType } from '../lib/works'
+import { CATEGORY_OPTIONS, doiApiPath, isValidDoi, normalizeDoi, categoryFromCrossrefType } from '../lib/works'
 import { categoryFromOrcidType, findSiteMatch, orcidUrl } from '../lib/orcid'
 import { storagePath } from '../lib/filePath'
-import DoiLink from '../components/DoiLink'
-import { namesInOrder } from '../lib/authorNames'
+import DocumentRow from '../components/DocumentRow'
 import dynamic from 'next/dynamic'
 const AuthorReview=dynamic(()=>import('../components/AuthorReview'))
 const OrcidWorks=dynamic(()=>import('../components/OrcidWorks'),{loading:()=> <p>Yuklanmoqda…</p>})
@@ -175,8 +174,7 @@ export default function AccountPage() {
     if(!user || loading || error || !inbox.unread.some(n=>n.kind==='orcid'))return
     if(new URLSearchParams(location.search).get('orcid')==='imports') inbox.send('orcid')
   }, [user, loading, error, inbox.send, inbox.count])
-  const {controls,filtered:results}=useWorkFilters(works,{account:true,enabled:tab==='works'})
-  const filtered=results.map(row=>row.w)
+  const {controls,filtered}=useWorkFilters(works,{account:true,enabled:tab==='works'})
   const publicCount = works.filter(w => w.is_public).length
   const hasOrcid = Boolean(profile?.orcid && orcidUrl(profile.orcid))
 
@@ -625,23 +623,13 @@ export default function AccountPage() {
             <p>Hech narsa topilmadi</p>
           </div>
         ) : (
-          <div className="space-y-3">
-            {filtered.map(work => (
-              <div key={work.id} className="bg-white rounded-xl shadow px-5 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 py-3">
-                <div>
-                  {visibleCategory(work.category_id) && <span className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full mb-2 inline-block">{visibleCategory(work.category_id)}</span>}
-                  <h3 className="font-semibold text-gray-900"><Link href={`/works/${work.id}`} className="hover:underline">{work.title}</Link></h3>
+          <div>
+            {filtered.map(({w:work,facets}) => (
+              <div key={work.id}>
+                <DocumentRow w={work} facets={facets}/>
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
                   {syncEnabled&&work.authors&&work.user_id===user.id&&<AuthorReview work={work}/>}
-                  {work.description && <p className="text-sm text-gray-700 border border-blue-200 mt-1 px-2 py-1"> {work.description}</p>}
-                  {work.authors && <p className="text-xs text-gray-600 mt-2">{namesInOrder(work.authors).join(', ')}</p>}
-                  {(work.journal || work.doi) && (
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      {work.journal && <span className="text-xs text-gray-500">{work.journal}</span>}
-                      {work.doi && <DoiLink doi={work.doi} />}
-                    </div>
-                  )}
-                </div>
-                <div className="flex gap-2 items-center justify-between sm:justify-end">
+                <div className="ml-auto flex gap-3 items-center">
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-gray-600">{work.is_public ? 'Ochiq' : 'Shaxsiy'}</span>
                     <button
@@ -663,6 +651,7 @@ export default function AccountPage() {
 
                     {work.user_id === user?.id && <button onClick={() => handleDelete(work)} className="flex items-center gap-1 bg-red-50 text-red-500 border border-red-200 px-3 py-1.5 rounded-lg text-sm hover:bg-red-100 transition whitespace-nowrap"><Mark name="trash"/> O&apos;chirish</button>}
                   </div>
+                </div>
                 </div>
               </div>
             ))}

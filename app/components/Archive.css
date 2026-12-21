@@ -60,6 +60,7 @@
     14px Arial,
     sans-serif;
 }
+.om-dialog .om-solid,
 .om .om-solid,
 .om-filter[aria-expanded="true"],
 .om-filter.selected {
@@ -67,6 +68,7 @@
   background: #245e4e;
   border-color: #245e4e;
 }
+.om-dialog .om-solid:hover,
 .om .om-solid:hover {
   background: #174637;
 }
@@ -277,3 +279,8 @@ html:has(.om-dialog[open]) {
 .account-actions>button:hover{background:#ffe5e1}
 .account-actions svg{width:21px;height:21px}
 .account-orcid{display:inline-grid;place-items:center;width:22px;height:22px;background:#a6ce39;color:#193040;border-radius:50%;font:600 14px Arial,sans-serif}
+
+.om-row,.om-dialog{color:#192f29;font:15px/1.45 Arial,sans-serif}
+.om-meta>div:first-child{min-width:0}
+.om-meta{flex-wrap:wrap}
+.om-tools{margin-left:auto}
