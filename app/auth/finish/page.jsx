@@ -18,17 +18,19 @@ export default function Finish(){
       if(failed||!orcid)throw Error('ORCID tasdiqlanmadi. Avvalgi hisobingiz bo‘lsa, uning profilidan ulang.')
       const {data:profile,error}=await supabase.from('profiles').select('full_name,university,orcid').eq('id',user.id).maybeSingle()
       if(error)throw Error('Profilni yuklab bo‘lmadi.')
-      const info=(!profile?.full_name||(!profile?.university&&!profile?.orcid))
-        ?await fetch('/api/orcid/'+orcid+'/profile').then(r=>r.json()).catch(()=>({})):{}
+      const refresh=link||profile?.orcid!==orcid
+      const info=(refresh||!profile?.full_name||!profile?.university)
+        ?await fetch('/api/orcid/'+orcid+'/profile',{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({})):{}
       if(!active)return
-      const name=profile?.full_name||info.name||''
       const record={id:user.id,orcid}
-      if(!profile?.full_name)record.full_name=name
-      if(!profile?.university&&info.university)record.university=info.university
+      if((refresh||!profile?.full_name)&&info.name?.trim())record.full_name=info.name.trim()
+      if((refresh||!profile?.university)&&info.university?.trim())record.university=info.university.trim()
+      const name=record.full_name||profile?.full_name||''
+      if(!name&&!profile)record.full_name=''
       const saved=profile?.orcid===orcid&&Object.keys(record).length===2?{}:await supabase.from('profiles').upsert(record)
       if(saved.error)throw Error('Profilni saqlab bo‘lmadi.')
       const target=lab?'/laboratoriya':'/dashboard'
-      const settings='/profile?initial='+(link?'0':'1')+(lab?'&from=laboratoriya':'')
+      const settings='/profile?initial='+(link?'0':'1')+(lab?'&from=laboratoriya':'')+(refresh&&!('name' in info)?'&retry=1':'')
       if(active)location.replace(link||!name||!profile?.orcid?settings:target)
     }
     finish().catch(e=>{if(active)setError(e.message)})
