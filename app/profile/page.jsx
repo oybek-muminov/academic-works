@@ -1,4 +1,5 @@
 'use client'
+import { OrcidSettings } from '../components/OrcidSettings'
 import OrcidLogin from '../components/OrcidLogin'
 import { verifiedOrcid } from '../lib/orcidAuth'
 import Eye from '../components/Eye'
@@ -42,13 +43,17 @@ export default function ProfilePage() {
       const user = await getCurrentUser()
       if (!user) { router.push('/login'); return }
       setUser(user)
-      const { data } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle()
+      const [{data},status]=await Promise.all([
+        supabase.from('profiles').select('full_name,university,username,orcid').eq('id',user.id).maybeSingle(),
+        supabase.from('lab_availability').select('profile_id').eq('profile_id',user.id).maybeSingle()
+      ])
       if (data) { setFullName(data.full_name || ''); setUniversity(data.university || ''); setUsername(data.username || ''); setOrcid(data.orcid || '') }
       if(verifiedOrcid(user))setOrcid(verifiedOrcid(user))
-      const status=await supabase.from('lab_availability').select('profile_id').eq('profile_id',user.id).maybeSingle()
+
       if(status.error)setError('Laboratoriya sozlamasi yuklanmadi.')
       else {setPrevious(Boolean(status.data));setVisible(Boolean(status.data));setAvailabilityLoaded(true)}
       setLoading(false)
+      if(location.hash==='#orcid') requestAnimationFrame(()=>document.getElementById('orcid')?.scrollIntoView({block:'center'}))
     }
     getProfile()
   }, [router])
@@ -152,7 +157,7 @@ export default function ProfilePage() {
             <p className="text-xs mt-2 text-gray-500">O‘chirsangiz ham avvalgi ishlaringiz va muallifligingiz saqlanadi.</p>
           </div>
           <div>
-            <label className="text-sm text-gray-600 mb-1 block">{verified?'ORCID orqali tasdiqlangan':'ORCID iD (ixtiyoriy)'}</label>
+            <label id="orcid" className="text-sm text-gray-600 mb-1 block">{verified?'ORCID orqali tasdiqlangan':'ORCID iD (ixtiyoriy)'}</label>
             {!verified&&<OrcidLogin link disabled={saving}/>} 
             <input
               aria-label="ORCID iD"
@@ -166,16 +171,18 @@ export default function ProfilePage() {
               «ORCID nashrlari» bo&apos;limida avtomatik ko&apos;rinadi.
             </p>
           </div>
-          {!user?.email?<form onSubmit={async e=>{
+          {verified&&<OrcidSettings id={verified} name={fullName} university={university} onName={v=>{setFullName(v);setSuccess(false)}} onUniversity={v=>{setUniversity(v);setSuccess(false)}}/>}
+          {!user?.email&&<form onSubmit={async e=>{
             e.preventDefault()
             const {error}=await supabase.auth.updateUser({email:contact.trim()},{emailRedirectTo:location.origin+'/profile'})
             if(error)setError('Emailni saqlab bo‘lmadi. Manzilni tekshiring.')
             else setSent(true)
           }}>
-            <label className="text-sm">Email manzilingizni tasdiqlang
+            <label className="text-sm">Email manzili (ixtiyoriy)
             <input required type="email" value={contact} onChange={e=>setContact(e.target.value)} className="w-full border rounded-lg p-3"/></label>
             <button className="text-sm py-2 text-blue-700" disabled={sent}>{sent?'Tasdiqlash havolasi yuborildi':'Havola yuborish'}</button>
-          </form>:<div>
+          </form>}
+          <div>
             <label className="text-sm text-gray-600 mb-1 block">Username (ixtiyoriy)</label>
             <input
               aria-label="Username"
@@ -184,8 +191,8 @@ export default function ProfilePage() {
               onChange={e => setUsername(e.target.value)}
               className="w-full border rounded-lg p-3 outline-none focus:border-blue-500"
             />
-            <p className="text-xs text-gray-500 mt-1">Kirishda email o&apos;rniga ishlatiladi</p>
-          </div>}
+            <p className="text-xs text-gray-500 mt-1">{user?.email?'Kirishda email o‘rniga ishlatiladi.':'Username bilan kirish uchun emailni tasdiqlang, parol o‘rnating va profilni saqlang.'}</p>
+          </div>
           {error && <p className="text-red-500 text-sm">{error}</p>}
           <button onClick={handleSave} disabled={saving} className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50">
             {saving ? 'Saqlanmoqda...' : success ? 'Saqlandi!' : 'Saqlash'}

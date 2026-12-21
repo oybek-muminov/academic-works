@@ -1,5 +1,7 @@
 'use client'
 import { publicWorksChanged } from '../lib/publicWorks'
+import { OrcidReminder } from '../components/OrcidSettings'
+import { verifiedOrcid } from '../lib/orcidAuth'
 import Bell,{useInbox} from '../components/Notifications'
 import Mark from '../components/Mark'
 import ProfileAvatar from '../components/ProfileAvatar'
@@ -12,7 +14,8 @@ import { categoryFromOrcidType, findSiteMatch, orcidUrl } from '../lib/orcid'
 import { storagePath } from '../lib/filePath'
 import DoiLink from '../components/DoiLink'
 import { namesInOrder } from '../lib/authorNames'
-import OrcidWorks from '../components/OrcidWorks'
+import dynamic from 'next/dynamic'
+const OrcidWorks=dynamic(()=>import('../components/OrcidWorks'),{loading:()=> <p>Yuklanmoqda…</p>})
 
 const MAX_FILE_MB = 20
 
@@ -370,6 +373,7 @@ export default function Dashboard() {
           <button onClick={handleLogout} className="text-sm bg-red-50 text-red-500 border border-red-200 px-3 py-1.5 rounded-lg hover:bg-red-100 transition">Chiqish</button>
         </div>
       </header>
+      {user&&!verifiedOrcid(user)&&<OrcidReminder uid={user.id}/>} 
       <div className="max-w-6xl mx-auto p-6 flex flex-col lg:flex-row gap-6 items-start">
         {/* LEFT COLUMN - Profile */}
         <div className="w-full lg:w-64 flex-shrink-0">

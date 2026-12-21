@@ -29,7 +29,7 @@ function Picker({required=false}){
  <small>{names.length?names.join(', '):'PDF, DOCX, JPG, PNG, WebP, GIF · har biri 20 MB gacha'}</small>
  <input type="file" multiple name="files" accept={formats} required={required} onChange={e=>setNames(Array.from(e.target.files,f=>f.name))}/></label>
 }
-import {useState,useEffect,useCallback} from 'react'
+import {useState,useEffect,useCallback,useRef} from 'react'
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
 import {supabase as db,getCurrentUser} from '../lib/supabase'
@@ -50,15 +50,25 @@ export default function Laboratory(){
  const [busy,lock]=useState(false),[error,warn]=useState(''),[loaded,ready]=useState(false)
  const p=rows.find(x=>x.id===id)
  const name=u=>people.find(x=>x.id===u)?.full_name||'Ism kiritilmagan'
- const refresh=useCallback(async()=>{
-   const list=await result(db.from('lab_projects').select('*').neq('status','published').order('created_at',{ascending:false}))
-   const data=id&&list.some(x=>x.id===id)?await result(db.from('lab_entries').select('*').eq('project_id',id).order('updated_at',{ascending:false})):[]
+ const creating=id==='new'
+ const revision=useRef(null), sequence=useRef(0)
+ const directory=useCallback(async()=>{
    const [users,visible]=await Promise.all([
     result(db.from('profiles').select('id,full_name,university').order('full_name')),
     result(db.from('lab_availability').select('profile_id'))
    ])
    setAvailable(visible.map(x=>x.profile_id));profiles(users)
-   projects(list);items(data);ready(true)
+ },[])
+ const refresh=useCallback(async(force=true)=>{
+   const ticket=++sequence.current
+   const list=await result(db.from('lab_projects').select('*').neq('status','published').order('created_at',{ascending:false}))
+   const stamp=JSON.stringify([id,list])
+   if(!force&&stamp===revision.current)return
+   const entries=id&&list.some(p=>p.id===id)?await result(db.from('lab_entries').select('*').eq('project_id',id).order('updated_at',{ascending:false})):[]
+   const data={projects:list,entries,revision:stamp}
+   if(ticket!==sequence.current||data.unchanged)return
+   revision.current=data.revision
+   projects(data.projects);items(data.entries);ready(true)
  },[id])
  useEffect(()=>{
    let alive=true
@@ -82,9 +92,15 @@ export default function Laboratory(){
  },[])
  useEffect(()=>{
   if(!uid)return
-  const run=()=>refresh().catch(e=>warn(e.message))
-  run();const timer=setInterval(run,15000);return ()=>clearInterval(timer)
+  const run=()=>{if(!document.hidden)refresh(false).catch(e=>warn(e.message))}
+  refresh().catch(e=>warn(e.message))
+  const timer=setInterval(run,15000)
+  document.addEventListener('visibilitychange',run)
+  return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',run)}
  },[uid,refresh])
+ useEffect(()=>{
+  if(uid)directory().catch(e=>warn(e.message))
+ },[uid,directory,editing,creating])
  async function save(fn){
   if(busy)return
   lock(true);warn('')
