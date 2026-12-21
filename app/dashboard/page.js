@@ -1,5 +1,5 @@
 'use client'
-import OrcidBadge from '../components/OrcidBadge'
+import { useWorkFilters } from '../components/WorkFilters'
 import {syncEnabled} from '../lib/syncEnabled'
 import { publicWorksChanged } from '../lib/publicWorks'
 import { OrcidReminder } from '../components/OrcidSettings'
@@ -11,7 +11,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { getSessionUser, supabase } from '../lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { CATEGORIES, CATEGORY_OPTIONS, matchesWork, visibleCategory, doiApiPath, isValidDoi, normalizeDoi, categoryFromCrossrefType } from '../lib/works'
+import { CATEGORY_OPTIONS, visibleCategory, doiApiPath, isValidDoi, normalizeDoi, categoryFromCrossrefType } from '../lib/works'
 import { categoryFromOrcidType, findSiteMatch, orcidUrl } from '../lib/orcid'
 import { storagePath } from '../lib/filePath'
 import DoiLink from '../components/DoiLink'
@@ -22,7 +22,7 @@ const OrcidWorks=dynamic(()=>import('../components/OrcidWorks'),{loading:()=> <p
 
 const MAX_FILE_MB = 20
 
-export default function Dashboard() {
+export default function AccountPage() {
   const router = useRouter()
   const [user, setUser] = useState(null)
   const inbox = useInbox(user?.id)
@@ -36,8 +36,6 @@ export default function Dashboard() {
   const [file, setFile] = useState(null)
   const [uploading, setUploading] = useState(false)
   const [authors, setAuthors] = useState('')
-  const [search, setSearch] = useState('')
-  const [category, setCategory] = useState(0)
   const [tab, setTab] = useState('works')
   const [isPublic, setIsPublic] = useState(false)
   const [profile, setProfile] = useState(null)
@@ -177,7 +175,8 @@ export default function Dashboard() {
     if(!user || loading || error || !inbox.unread.some(n=>n.kind==='orcid'))return
     if(new URLSearchParams(location.search).get('orcid')==='imports') inbox.send('orcid')
   }, [user, loading, error, inbox.send, inbox.count])
-  const filtered = works.filter(w => matchesWork(w, { search, category }))
+  const {controls,filtered:results}=useWorkFilters(works,{account:true,enabled:tab==='works'})
+  const filtered=results.map(row=>row.w)
   const publicCount = works.filter(w => w.is_public).length
   const hasOrcid = Boolean(profile?.orcid && orcidUrl(profile.orcid))
 
@@ -378,19 +377,16 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <header className="bg-white shadow-sm px-6 py-4 flex justify-between items-center">
-        <button className="text-sm font-medium text-blue-700" onClick={() => router.push(new URLSearchParams(window.location.search).get('from') === 'laboratoriya' ? '/laboratoriya' : '/')}><Mark name="back"/> Ortga</button>
-        <div className="flex gap-3 items-center">
-          <Bell inbox={inbox}/>
-          <button onClick={handleLogout} className="text-sm bg-red-50 text-red-500 border border-red-200 px-3 py-1.5 rounded-lg hover:bg-red-100 transition">Chiqish</button>
-        </div>
-      </header>
       {user&&!verifiedOrcid(user)&&<OrcidReminder uid={user.id}/>} 
-      <div className="max-w-6xl mx-auto p-6 flex flex-col lg:flex-row gap-6 items-start">
+      <div className="max-w-6xl mx-auto px-3 py-5 sm:p-6 flex flex-col lg:flex-row gap-6 items-start">
         {/* LEFT COLUMN - Profile */}
         <div className="w-full lg:w-64 flex-shrink-0">
-          <div className="bg-white rounded-xl shadow p-6 lg:sticky lg:top-6">
+          <div className="bg-white rounded-xl shadow px-4 pt-3 pb-4 lg:sticky lg:top-6">
             
+            <div className="flex items-center justify-between mb-3 text-[#245e4e]">
+              <Link href="/" className="flex items-center gap-1 min-h-10 text-sm font-medium hover:underline"><Mark name="back"/> Bosh sahifa</Link>
+              <Bell inbox={inbox}/>
+            </div>
             {/* Avatar */}
             <div className="relative mx-auto w-20 h-20 mb-3">
               <ProfileAvatar url={profile?.avatar_url} editable />
@@ -406,7 +402,7 @@ export default function Dashboard() {
 
             {/* Name */}
             <h2 className="font-bold text-center text-base mb-1 text-gray-900">
-              {profile?.full_name || 'Ism kiritilmagan'}<OrcidBadge id={verifiedOrcid(user)}/>
+              {profile?.full_name || 'Ism kiritilmagan'}
             </h2>
 
             {/* Email */}
@@ -418,45 +414,18 @@ export default function Dashboard() {
             )}
 
 
-            <button
-              onClick={() => router.push(new URLSearchParams(window.location.search).get('from') === 'laboratoriya' ? '/profile?from=laboratoriya' : '/profile')}
-              className="w-full text-sm bg-blue-50 text-blue-600 border border-blue-200 py-2 rounded-lg hover:bg-blue-100 transition"
-            >
-              <Mark name="edit"/> Profilni tahrirlash
-            </button>
-
-            {user && (
-              <Link
-                href={`/user/${user.id}`}
-                className="mt-2 block w-full text-center text-sm bg-white text-gray-600 border border-gray-200 py-2 rounded-lg hover:bg-gray-50 transition"
-              >
-                Ommaviy profilim <Mark name="external"/>
-              </Link>
-            )}
-
-            {hasOrcid ? (
-              <a
-                href={orcidUrl(profile.orcid)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-2 block rounded-lg border border-green-200 bg-green-50 px-2 py-2 text-center text-xs text-green-700 transition hover:bg-green-100"
-              >
-                <span className="font-semibold">iD</span> ORCID iD
-                <span className="mt-0.5 block font-mono text-[10px] text-green-600">{profile.orcid}</span>
-              </a>
-            ) : (
-              <button
-                onClick={() => router.push(new URLSearchParams(window.location.search).get('from') === 'laboratoriya' ? '/profile?from=laboratoriya' : '/profile')}
-                className="mt-2 w-full rounded-lg border border-dashed border-green-300 bg-green-50 px-2 py-2 text-xs text-green-700 transition hover:bg-green-100"
-              >
-                <Mark name="plus"/> ORCID iD qo&apos;shish
-              </button>
-            )}
+            <div className="account-actions" role="group" aria-label="Hisob amallari">
+              <Link href="/profile" title="Sozlamalar" aria-label="Sozlamalar"><Mark name="settings"/></Link>
+              {user && <Link href={`/user/${user.id}`} title="Ommaviy profil" aria-label="Ommaviy profil"><Mark name="globe"/></Link>}
+              {hasOrcid ? <a href={orcidUrl(profile.orcid)} target="_blank" rel="noopener noreferrer" title="ORCID profilini ochish" aria-label="ORCID profilini ochish"><span className="account-orcid" aria-hidden="true">iD</span></a>
+              : <Link href="/profile#orcid" title="ORCID ulash" aria-label="ORCID ulash"><span className="account-orcid" aria-hidden="true">iD</span></Link>}
+              <button type="button" onClick={handleLogout} aria-label="Chiqish" title="Chiqish"><Mark name="logout"/></button>
+            </div>
           </div>
         </div>
         
         {/* RIGHT COLUMN - Works */}
-        <div className="flex-1 w-full">
+        <div className="flex-1 min-w-0 w-full">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold">Mening ishlarim</h2>
@@ -472,7 +441,7 @@ export default function Dashboard() {
           </button>
         </div>
 
-        <div className="mb-4 flex flex-wrap gap-1 rounded-xl bg-gray-100 p-1" role="tablist" aria-label="Dashboard bo'limlari">
+        <div className="mb-4 flex flex-wrap gap-1 rounded-xl bg-gray-100 p-1" role="tablist" aria-label="Hisob bo‘limlari">
           <button
             role="tab"
             aria-selected={tab === 'works'}
@@ -501,28 +470,7 @@ export default function Dashboard() {
 
         {tab === 'works' ? (
         <>
-        <input
-          type="text"
-          aria-label="Ishlar ichida qidirish"
-          placeholder="Sarlavha, muallif, jurnal yoki DOI bo'yicha qidirish..."
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          className="w-full px-4 py-2 border border-gray-200 rounded-xl outline-none focus:border-blue-500 bg-gray-50 mb-3"
-        />
-        <div className="mb-4 flex flex-wrap gap-2">
-          {CATEGORIES.map((cat, i) => (
-            <button
-              key={i}
-              onClick={() => setCategory(i)}
-              aria-pressed={category === i}
-              className={`px-3 py-1.5 rounded-full text-sm font-medium transition ${
-                category === i ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-100 shadow-sm'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
+        {controls}
         {showForm && (
           <div className="bg-white rounded-xl shadow p-6 mb-6">
             <h3 className="font-semibold mb-4">Yangi ish yuklash</h3>

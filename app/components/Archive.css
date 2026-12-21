@@ -260,3 +260,20 @@ html:has(.om-dialog[open]) {
     padding: 8px 11px;
   }
 }
+
+.om-controls{font:15px/1.45 Arial,sans-serif;color:#192f29;container-type:inline-size}
+.om-controls:has(.om-menu){position:relative;z-index:10}
+.om-controls .om-solid{background:#245e4e;color:white}
+.om-controls .om-menu label{cursor:pointer}
+@container (max-width: 510px){
+ .om-controls .om-nav{gap:4px;margin-bottom:18px}
+ .om-controls .om-filter{flex:auto;font-size:clamp(10px,3.38cqw,14px);padding:0 1cqw;height:42px;gap:1.4cqw}
+ .om-controls .om-filter:after{width:5px;height:5px}
+}
+.account-actions{display:flex;align-items:center;justify-content:center;gap:6px;border-top:1px solid #e0e8e4;padding-top:12px;margin-top:16px}
+.account-actions>a,.account-actions>button{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;color:#245e4e;background:#eff5f2}
+.account-actions>a:hover{background:#dfeee7}
+.account-actions>button{background:#fff2f0;color:#a43e36}
+.account-actions>button:hover{background:#ffe5e1}
+.account-actions svg{width:21px;height:21px}
+.account-orcid{display:inline-grid;place-items:center;width:22px;height:22px;background:#a6ce39;color:#193040;border-radius:50%;font:600 14px Arial,sans-serif}

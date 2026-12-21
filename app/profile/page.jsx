@@ -168,7 +168,7 @@ export default function ProfilePage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="bg-white shadow-sm px-6 py-4 flex justify-between items-center">
-        <button onClick={() => router.push(new URLSearchParams(window.location.search).get('from') === 'laboratoriya' ? '/dashboard?from=laboratoriya' : '/dashboard')} className="text-sm bg-blue-50 text-blue-600 border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition">Dashboard</button>
+        <button onClick={() => router.push(new URLSearchParams(window.location.search).get('from') === 'laboratoriya' ? '/dashboard?from=laboratoriya' : '/dashboard')} className="text-sm bg-blue-50 text-blue-600 border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition">Hisob</button>
       </header>
       <div className="max-w-lg mx-auto p-6">
         <h2 className="text-lg font-semibold mb-6">Profil sozlamalari</h2>
