@@ -1,4 +1,5 @@
 'use client'
+import { watchPublicWorks } from '../lib/publicWorks'
 import Bell,{useInbox} from '../components/Notifications'
 import { useEffect, useState } from 'react'
 import { getSessionUser } from '../lib/supabase'
@@ -9,7 +10,13 @@ import DoiLink from './DoiLink'
 import { doiUrl, CATEGORIES, matchesWork, visibleCategory } from '../lib/works'
 import { openWorkFile } from '../lib/files'
 
-export default function HomeClient({ works = [], initialError = false }) {
+export default function HomeClient({ works: initialWorks = [], initialError = false }) {
+  const [works, setWorks] = useState(initialWorks)
+  const [failed, setFailed] = useState(initialError)
+  useEffect(() => watchPublicWorks(result => {
+    if (!result.failed) setWorks(result.works)
+    setFailed(result.failed)
+  }), [])
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState(0)
   const [user, setUser] = useState(null)
@@ -76,13 +83,13 @@ export default function HomeClient({ works = [], initialError = false }) {
           ))}
         </div>
 
-        {initialError && (
+        {failed && (
           <div className="bg-red-50 text-red-600 text-sm rounded-lg p-4 mb-4">
             Ishlarni yuklab bo&apos;lmadi. Qayta urinib ko&apos;ring.
           </div>
         )}
 
-        {!initialError && filtered.length === 0 ? (
+        {!failed && filtered.length === 0 ? (
           <div className="text-center text-gray-500 py-12">
             <p>Hech narsa topilmadi</p>
           </div>

@@ -1,4 +1,5 @@
 'use client'
+import { publicWorksChanged } from '../lib/publicWorks'
 import Bell,{useInbox,useVisibleNotices} from '../components/Notifications'
 import Mark from '../components/Mark'
 const formats='.pdf,.docx,.jpg,.jpeg,.png,.webp,.gif'
@@ -246,6 +247,7 @@ function Publish({p,people,uid,save,done}){
     url=store.getPublicUrl(path).data.publicUrl
    }
    await action('publish',{id:p.id,doi:normalizeDoi(doi),title,journal,authors,url,filename:pdf.name,citation:form.get('citation')})
+   publicWorksChanged()
    done()
   })
  }

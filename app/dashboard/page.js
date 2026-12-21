@@ -1,4 +1,5 @@
 'use client'
+import { publicWorksChanged } from '../lib/publicWorks'
 import Bell,{useInbox} from '../components/Notifications'
 import Mark from '../components/Mark'
 import ProfileAvatar from '../components/ProfileAvatar'
@@ -291,7 +292,7 @@ export default function Dashboard() {
         storedFileName = file.name
       }
 
-      const { error: insertError } = await supabase.from('works').insert({
+      const { data: saved, error: insertError } = await supabase.from('works').insert({
         user_id: user.id,
         title: finalTitle,
         description,
@@ -302,7 +303,7 @@ export default function Dashboard() {
         file_name: storedFileName,
         doi: cleanDoi || null,
         journal: finalJournal || null,
-      })
+      }).select('id,user_id,title,description,authors,category_id,is_public,file_url,file_name,doi,journal,created_at').single()
 
       if (insertError) {
         const path = storagePath(fileUrl)
@@ -311,9 +312,10 @@ export default function Dashboard() {
         return
       }
 
+      if (saved.is_public) publicWorksChanged()
+      setWorks(prev => [saved, ...prev.filter(w => w.id !== saved.id)])
       resetUploadForm()
       setShowForm(false)
-      fetchWorks(user.id)
     } finally {
       setUploading(false)
     }
@@ -326,6 +328,7 @@ export default function Dashboard() {
       alert("O'chirib bo'lmadi!")
       return
     }
+    if (work.is_public) publicWorksChanged()
     const path = storagePath(work.file_url)
     if (path) await supabase.storage.from('works-files').remove([path])
     fetchWorks(user.id)
@@ -338,12 +341,14 @@ export default function Dashboard() {
       .update({ is_public: nextIsPublic })
       .eq('id', work.id)
       .eq('user_id', user.id)
+      .select('id').single()
 
     if (error) {
       alert('Holat yangilanmadi!')
       return
     }
 
+    publicWorksChanged()
     setWorks(prev => prev.map(item => (
       item.id === work.id ? { ...item, is_public: nextIsPublic } : item
     )))
