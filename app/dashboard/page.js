@@ -39,6 +39,8 @@ export default function AccountPage() {
   const [isPublic, setIsPublic] = useState(false)
   const [profile, setProfile] = useState(null)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  const [avatarError, setAvatarError] = useState('')
+  const avatarInput = useRef(null)
   const [doi, setDoi] = useState('')
   const [journal, setJournal] = useState('')
   const [doiYear, setDoiYear] = useState(null)
@@ -78,37 +80,57 @@ export default function AccountPage() {
   }, [])
 
 
-  const handleAvatarUpload = async (file) => {
-    if (!file || !user) return
-    if (!file.type.startsWith('image/')) {
-      alert('Faqat rasm fayl yuklang!')
-      return
+  async function clearOldAvatar(url) {
+    if (!url) return
+    try {
+      const path = storagePath(url)
+      if (!path?.startsWith('avatars/' + user.id + '.') || path.split('/').length !== 2) return
+      const { error, data } = await supabase.storage.from('works-files').remove([path])
+      if (error || !data?.length) throw new Error()
+    } catch {
+      setAvatarError('Profil yangilandi, ammo avvalgi rasmni fayl omboridan o‘chirib bo‘lmadi.')
     }
-    if (file.size > MAX_FILE_MB * 1024 * 1024) {
-      alert(`Rasm hajmi ${MAX_FILE_MB} MB dan oshmasligi kerak!`)
-      return
-    }
-    setUploadingAvatar(true)
-    const fileExt = file.name.split('.').pop()
-    const fileName = `avatars/${user.id}.${fileExt}`
-    const { error: uploadError } = await supabase.storage.from('works-files').upload(fileName, file, { upsert: true })
-    if (uploadError) {
-      alert('Avatar yuklanmadi!')
-      setUploadingAvatar(false)
-      return
-    }
-    const { data: { publicUrl } } = supabase.storage.from('works-files').getPublicUrl(fileName)
-    const { error: profileError } = await supabase.from('profiles').upsert({ id: user.id, avatar_url: publicUrl })
-    if (profileError) {
-      alert('Avatar profilda saqlanmadi!')
-      setUploadingAvatar(false)
-      return
-    }
-    setProfile(prev => ({ ...prev, avatar_url: publicUrl }))
-    setUploadingAvatar(false)
   }
 
-  // Crossref'dan DOI bo'yicha ma'lumot oladi.
+  async function changeAvatar(file) {
+    if (!user || uploadingAvatar) return
+    const old = profile?.avatar_url
+    setAvatarError('')
+    if (!file && (!old || !window.confirm('Profil rasmini olib tashlaysizmi?'))) return
+    if (file && !file.type.startsWith('image/')) return setAvatarError('Faqat rasm tanlang.')
+    if (file && file.size > MAX_FILE_MB * 1024 * 1024) return setAvatarError('Rasm hajmi 20 MB dan oshmasligi kerak.')
+    setUploadingAvatar(true)
+    try {
+      let next = null
+      if (file) {
+        const bucket = supabase.storage.from('works-files')
+        const ext = file.name.match(/\.([a-z0-9]{1,10})$/i)?.[1] || 'img'
+        const path = 'avatars/' + user.id + '.' + crypto.randomUUID() + '.' + ext
+        const uploaded = await bucket.upload(path,file)
+        if (uploaded.error) throw new Error()
+        next = bucket.getPublicUrl(path).data.publicUrl
+      }
+      // A stale tab must not detach a more recently uploaded photo.
+      const query = old
+        ? supabase.from('profiles').update({avatar_url:next}).eq('id',user.id).eq('avatar_url',old)
+        : supabase.from('profiles').upsert({id:user.id,avatar_url:next})
+      const {data,error} = await query.select('avatar_url').single()
+      if (error || !data || data.avatar_url !== next) {
+        if (error?.code === 'PGRST116') {
+          await clearOldAvatar(next)
+          await fetchProfile(user.id)
+        }
+        throw new Error()
+      }
+      setProfile(prev=>({...prev,avatar_url:next}))
+      await clearOldAvatar(old)
+    } catch {
+      setAvatarError('Profil rasmini yangilab bo‘lmadi. Qayta urinib ko‘ring.')
+    } finally {
+      setUploadingAvatar(false)
+    }
+  }
+
   const fetchDoiData = async (value) => {
     const response = await fetch(`/api/doi/${doiApiPath(value)}`)
     const data = await response.json().catch(() => ({}))
@@ -387,16 +409,17 @@ export default function AccountPage() {
             </div>
             {/* Avatar */}
             <div className="relative mx-auto w-20 h-20 mb-3">
-              <ProfileAvatar url={profile?.avatar_url} editable />
-              <label className="absolute bottom-0 right-0 bg-blue-600 text-white rounded-full w-7 h-7 flex items-center justify-center cursor-pointer hover:bg-blue-700 text-sm" title="Avatar yuklash">
-                <span aria-hidden="true"><Mark name="plus"/></span>
-                <span className="sr-only">Avatar yuklash</span>
-                <input id="avatar-file" type="file" accept="image/*" className="hidden" onChange={e => { if(e.target.files[0]) handleAvatarUpload(e.target.files[0]) }} />
-              </label>
-              {uploadingAvatar && (
-                <div className="absolute inset-0 bg-white bg-opacity-70 rounded-full flex items-center justify-center text-xs text-blue-600">...</div>
-              )}
+              <ProfileAvatar url={profile?.avatar_url} />
+              <input ref={avatarInput} id="avatar-file" type="file" accept="image/*" className="hidden"
+                onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)changeAvatar(file)}} />
+              <button type="button" className="absolute -bottom-1 -right-2 grid size-8 place-items-center rounded-full bg-[#245e4e] text-white ring-2 ring-white disabled:opacity-60"
+                aria-label={profile?.avatar_url?'Rasmni almashtirish':'Rasm qo‘shish'} title={profile?.avatar_url?'Rasmni almashtirish':'Rasm qo‘shish'}
+                disabled={uploadingAvatar} onClick={()=>avatarInput.current?.click()}><Mark name="plus"/></button>
+              {profile?.avatar_url && <button type="button" className="absolute -bottom-1 -left-2 grid size-8 place-items-center rounded-full bg-red-50 text-red-700 ring-2 ring-white hover:bg-red-100 disabled:opacity-60"
+                title="Rasmni olib tashlash" aria-label="Rasmni olib tashlash" disabled={uploadingAvatar}
+                onClick={()=>changeAvatar(null)}><Mark name="trash"/></button>}
             </div>
+            {avatarError&&<p role="alert" className="mb-2 text-center text-xs text-red-700">{avatarError}</p>}
 
             {/* Name */}
             <h2 className="font-bold text-center text-base mb-1 text-gray-900">
