@@ -208,7 +208,7 @@ export default function ProfilePage() {
               className="w-full border rounded-lg p-3 outline-none focus:border-blue-500"
             />
             <p className="text-xs text-gray-500 mt-1">
-              Nashrlaringiz dashboard&apos;dagi
+              Nashrlaringiz «Hisob» sahifasining
               «ORCID nashrlari» bo&apos;limida avtomatik ko&apos;rinadi.
             </p>
           </div>

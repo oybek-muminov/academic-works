@@ -35,7 +35,7 @@ export default function ResetPassword() {
           <h2 className="text-xl font-bold mb-2">Parol yangilandi!</h2>
           <button onClick={() => router.push('/dashboard')}
             className="mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">
-            Dashboardga o&apos;tish
+            Hisobga o‘tish
           </button>
         </div>
       </div>
