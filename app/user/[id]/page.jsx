@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
+import Mark from '../../components/Mark'
 import DocumentRow from '../../components/DocumentRow'
 
 const WORK_COLUMNS = 'id,user_id,title,description,authors,category_id,journal,doi,file_url,file_name,created_at'
@@ -66,13 +67,21 @@ export default function UserProfile() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <header className="bg-white shadow-sm px-6 py-4 flex justify-between items-center">
-        <Link href="/" className="text-xl font-bold text-blue-600">Academic Works</Link>
-        <button onClick={() => router.back()} className="text-sm text-blue-600 hover:underline">Orqaga</button>
-      </header>
       <div className="max-w-5xl mx-auto px-3 py-5 sm:p-6 flex flex-col lg:flex-row gap-6 items-start">
-        <div className="w-full lg:w-64 flex-shrink-0">
-          <div className="bg-white rounded-xl shadow p-6 lg:sticky lg:top-6">
+        <div className="w-full lg:w-64 flex-shrink-0 lg:sticky lg:top-6">
+          <div className="bg-white rounded-xl shadow px-4 pt-2 pb-6">
+            <div className="flex items-center justify-between mb-3 text-[#245e4e]">
+              <button type="button" onClick={() => window.history.length > 1 ? router.back() : router.replace('/')}
+                className="inline-flex min-h-11 items-center gap-1 text-sm font-medium hover:underline">
+                <Mark name="back"/> Orqaga
+              </button>
+              <Link href="/" aria-label="Bosh sahifa" title="Bosh sahifa"
+                className="grid size-11 place-items-center rounded-lg hover:bg-gray-50">
+                <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round">
+                  <path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/>
+                </svg>
+              </Link>
+            </div>
             {profile && <div className="mb-4"><ProfileAvatar url={profile.avatar_url} /></div>}
             <h2 className="font-bold text-center text-lg mb-1">{profile?.full_name || "Noma'lum"}<OrcidBadge id={profile?.verified_orcid}/></h2>
             {profile?.university && <p className="text-sm text-gray-500 text-center mb-1">{profile.university}</p>}
