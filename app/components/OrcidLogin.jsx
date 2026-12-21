@@ -25,9 +25,9 @@ export default function OrcidLogin({link=false,disabled=false}){
     }
   }
   return <div className="my-4">
-    <button type="button" disabled={busy||disabled} onClick={start} className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#24333f] py-3 font-semibold text-white disabled:opacity-50">
+    <button type="button" aria-label={link?'ORCID hisobini ulash':undefined} disabled={busy||disabled} onClick={start} className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#24333f] py-3 font-semibold text-white disabled:opacity-50">
       <span aria-hidden="true" className="rounded-full bg-[#a6ce39] text-[#193040] px-1.5">iD</span>
-      {link?'ORCID hisobini ulash':'ORCID orqali kirish'}
+      {link?'ORCID':'ORCID orqali kirish'}
     </button>
     {error&&<p role="alert" className="text-red-700 text-sm">{error}</p>}
   </div>

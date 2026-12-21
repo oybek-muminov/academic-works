@@ -6,7 +6,7 @@ import Eye from '../components/Eye'
 import { useState, useEffect } from 'react'
 import { getCurrentUser, supabase } from '../lib/supabase'
 import { useRouter } from 'next/navigation'
-import { isValidOrcid, normalizeOrcid } from '../lib/orcid'
+import Mark from '../components/Mark'
 
 // Saqlashda chiqadigan xatolarni tushunarli ko'rinishga keltiradi.
 const saveErrorText = (err) => {
@@ -45,7 +45,7 @@ export default function ProfilePage() {
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')
   const [username, setUsername] = useState('')
-  const [orcid, setOrcid] = useState('')
+  const [syncing,setSyncing]=useState(false)
   const [newPassword, setNewPassword] = useState('')
   const [showNewPassword, setShowNewPassword] = useState(false)
   const [passwordSuccess, setPasswordSuccess] = useState(false)
@@ -60,8 +60,8 @@ export default function ProfilePage() {
         supabase.from('profiles').select('full_name,university,username,orcid').eq('id',user.id).maybeSingle(),
         supabase.from('lab_availability').select('profile_id').eq('profile_id',user.id).maybeSingle()
       ])
-      if (data) { setHasProfile(true); setFullName(data.full_name || ''); setUniversity(data.university || ''); setUsername(data.username || ''); setOrcid(data.orcid || '') }
-      if(verifiedOrcid(user))setOrcid(verifiedOrcid(user))
+      if (data) { setHasProfile(true); setFullName(data.full_name || ''); setUniversity(data.university || ''); setUsername(data.username || '') }
+
 
       if(status.error)setError('Laboratoriya sozlamasi yuklanmadi.')
       else {setVisible(Boolean(status.data));setAvailabilityLoaded(true)}
@@ -101,12 +101,6 @@ export default function ProfilePage() {
       return
     }
 
-    const cleanOrcid = orcid.trim() ? normalizeOrcid(orcid) : ''
-    if (orcid.trim() && !isValidOrcid(cleanOrcid)) {
-      setError("ORCID iD noto'g'ri. Ko'rinishi: 0000-0002-1825-0097")
-      return
-    }
-
     setSaving(true)
     const { error: profileError } = await supabase
       .from('profiles')
@@ -115,7 +109,7 @@ export default function ProfilePage() {
         full_name: fullName.trim(),
         university,
         username: cleanUsername || null,
-        orcid: cleanOrcid || null,
+        ...(verified?{orcid:verified}:{}),
       })
 
     if(!profileError && !hasProfile){
@@ -145,7 +139,6 @@ export default function ProfilePage() {
     }
 
     setUsername(cleanUsername)
-    setOrcid(cleanOrcid)
     setSuccess(true)
     if(new URLSearchParams(location.search).get('initial')==='1')router.replace(new URLSearchParams(location.search).get('from')==='laboratoriya'?'/laboratoriya':'/dashboard')
     setTimeout(() => setSuccess(false), 2000)
@@ -167,19 +160,29 @@ export default function ProfilePage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <header className="bg-white shadow-sm px-6 py-4 flex justify-between items-center">
-        <button onClick={() => router.push(new URLSearchParams(window.location.search).get('from') === 'laboratoriya' ? '/dashboard?from=laboratoriya' : '/dashboard')} className="text-sm bg-blue-50 text-blue-600 border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition">Hisob</button>
-      </header>
-      <div className="max-w-lg mx-auto p-6">
-        <h2 className="text-lg font-semibold mb-6">Profil sozlamalari</h2>
-        <div className="bg-white rounded-xl shadow p-6 space-y-4">
+      <div className="max-w-lg mx-auto px-3 py-4 sm:p-6">
+        <div className="bg-white rounded-xl shadow px-5 pt-2 pb-6 space-y-4">
+          <button type="button" onClick={()=>router.push('/dashboard')} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[#245e4e] hover:underline"><Mark name="back"/> Hisob</button>
+          <h2 className="text-lg font-semibold">Profil sozlamalari</h2>
+          <div id="orcid">
+            {verified ? <OrcidSettings id={verified} uid={user.id} disabled={saving} onBusy={setSyncing}
+              emailMissing={!user.email&&!sent} setContact={setContact}
+              onApplied={fields=>{
+                if(fields.full_name)setFullName(fields.full_name)
+                if(fields.university)setUniversity(fields.university)
+                setSuccess(false)
+              }}/> : <>
+              <OrcidLogin link disabled={saving||changing}/>
+              <p className="text-xs text-gray-500">Ulanganda ism va universitet ORCID’dagi ochiq ma’lumotlar bilan yangilanadi.</p>
+            </>}
+          </div>
           <div>
             <label className="text-sm text-gray-600 mb-1 block">To&apos;liq ism *</label>
-            <input aria-label="To'liq ism" placeholder="Ism Familiya" value={fullName} onChange={e => setFullName(e.target.value)} className="w-full border rounded-lg p-3 outline-none focus:border-blue-500" />
+            <input aria-label="To'liq ism" placeholder="Ism Familiya" value={fullName} disabled={syncing} onChange={e => setFullName(e.target.value)} className="w-full border rounded-lg p-3 outline-none focus:border-blue-500" />
           </div>
           <div>
             <label className="text-sm text-gray-600 mb-1 block">Universitet</label>
-            <input aria-label="Universitet" placeholder="Masalan: TATU, NUUz..." value={university} onChange={e => setUniversity(e.target.value)} className="w-full border rounded-lg p-3 outline-none focus:border-blue-500" />
+            <input aria-label="Universitet" placeholder="Masalan: TATU, NUUz..." value={university} disabled={syncing} onChange={e => setUniversity(e.target.value)} className="w-full border rounded-lg p-3 outline-none focus:border-blue-500" />
           </div>
 
           <div>
@@ -197,22 +200,6 @@ export default function ProfilePage() {
             </p>
             {availabilityError&&<p role="alert" className="mt-1 text-xs text-red-700">{availabilityError}</p>}
           </div>
-          <div>
-            <label id="orcid" className="text-sm text-gray-600 mb-1 block">{verified?'ORCID orqali tasdiqlangan':'ORCID iD (ixtiyoriy)'}</label>
-            {!verified&&<OrcidLogin link disabled={saving}/>} 
-            <input
-              aria-label="ORCID iD"
-              placeholder="0000-0002-1825-0097"
-              value={orcid} readOnly={!!verified}
-              onChange={e => setOrcid(e.target.value)}
-              className="w-full border rounded-lg p-3 outline-none focus:border-blue-500"
-            />
-            <p className="text-xs text-gray-500 mt-1">
-              Nashrlaringiz «Hisob» sahifasining
-              «ORCID nashrlari» bo&apos;limida avtomatik ko&apos;rinadi.
-            </p>
-          </div>
-          {verified&&<OrcidSettings id={verified} onEmail={!user.email&&!sent?setContact:null} name={fullName} university={university} onName={v=>{setFullName(v);setSuccess(false)}} onUniversity={v=>{setUniversity(v);setSuccess(false)}}/>}
           {!user?.email&&<form onSubmit={async e=>{
             e.preventDefault()
             const {error}=await supabase.auth.updateUser({email:contact.trim()},{emailRedirectTo:location.origin+'/profile'})
@@ -235,7 +222,7 @@ export default function ProfilePage() {
             <p className="text-xs text-gray-500 mt-1">{user?.email?'Kirishda email o‘rniga ishlatiladi.':'Username bilan kirish uchun emailni tasdiqlang, parol o‘rnating va profilni saqlang.'}</p>
           </div>
           {error && <p className="text-red-500 text-sm">{error}</p>}
-          <button onClick={handleSave} disabled={saving||changing} className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50">
+          <button onClick={handleSave} disabled={saving||changing||syncing} className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50">
             {saving ? 'Saqlanmoqda...' : success ? 'Saqlandi!' : 'Saqlash'}
           </button>
           <div className="mt-6 pt-6 border-t">
