@@ -2,7 +2,7 @@
 import { watchPublicWorks } from "../lib/publicWorks";
 import Bell, { useInbox } from "../components/Notifications";
 import { useEffect, useState, useRef, useMemo, useLayoutEffect } from "react";
-import { supabase, getSessionUser } from "../lib/supabase";
+import { supabase } from "../lib/supabase";
 import Link from "next/link";
 import Eye from "./Eye";
 import { matches, namesInOrder } from "./Authors";
@@ -35,15 +35,36 @@ export default function HomeClient({
   const [search, setSearch] = useState("");
   const [user, setUser] = useState(null);
   const inbox = useInbox(user?.id);
+  const [participant, setParticipant] = useState(null);
   useEffect(() => {
-    let active = true;
-    getSessionUser().then((currentUser) => {
-      if (active) setUser(currentUser);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setUser(session?.user ?? null);
+      if (!session?.user) setParticipant(null);
     });
-    return () => {
-      active = false;
-    };
+    return () => subscription.unsubscribe();
   }, []);
+
+  const uid = user?.id;
+  useEffect(() => {
+    if (!uid) return;
+    let revision = 0;
+    async function refresh() {
+      const request = ++revision;
+      const {data, error} = await supabase.from("lab_availability")
+        .select("profile_id").eq("profile_id", uid).maybeSingle();
+      if (revision === request) setParticipant(error ? null : data?.profile_id ?? null);
+    }
+    const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("aw-lab-availability") : null;
+    if (channel) channel.onmessage = refresh;
+    const restore = event => { if (event.persisted) refresh(); };
+    window.addEventListener("pageshow", restore);
+    refresh();
+    return () => {
+      revision++;
+      channel?.close();
+      window.removeEventListener("pageshow", restore);
+    };
+  }, [uid]);
 
   const [selected, setSelected] = useState([[], [], [], []]);
   const [active, setActive] = useState(null);
@@ -159,12 +180,12 @@ export default function HomeClient({
           </h1>
           <div className="om-account">
             <Bell inbox={inbox} />
-            <Link href={user ? "/laboratoriya" : "/login?next=laboratoriya"}>
+            {uid && participant === uid && <Link href="/laboratoriya">
               Laboratoriya
               {inbox.unread.some(
                 (n) => n.project && !n.deleted && !n.published,
               ) && <i className="awDot" />}
-            </Link>
+            </Link>}
             <Link href={user ? "/dashboard" : "/login"} className="om-solid">
               {user ? "Dashboard" : "Kirish"}
             </Link>
