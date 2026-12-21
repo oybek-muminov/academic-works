@@ -5,12 +5,6 @@ import { useEffect, useState } from 'react'
 import DocumentRow from './DocumentRow'
 import { findSiteMatch, categoryFromOrcidType, normalizeOrcid, orcidUrl } from '../lib/orcid'
 
-const FILTERS = [
-  { id: 'all', label: 'Hammasi' },
-  { id: 'missing', label: "Saytda yo'q" },
-  { id: 'onsite', label: 'Saytda bor' },
-]
-
 const keyOf = (item) => String(item.putCode || item.doi || item.title || '')
 
 export default function OrcidWorks({ orcid, siteWorks = [], onImport, onOpenWorks }) {
@@ -19,7 +13,6 @@ export default function OrcidWorks({ orcid, siteWorks = [], onImport, onOpenWork
   const [status, setStatus] = useState('loading')
   const [works, setWorks] = useState([])
   const [error, setError] = useState('')
-  const [filter, setFilter] = useState('all')
   const [pending, setPending] = useState('')
   const [message, setMessage] = useState('')
   const [bulk, setBulk] = useState(null)
@@ -56,15 +49,12 @@ export default function OrcidWorks({ orcid, siteWorks = [], onImport, onOpenWork
     return {...work,match,category_id:categoryFromOrcidType(work.type),authors:work.authors||match?.authors||'',journal:work.journal||match?.journal||''}
   })
   const {controls,filtered} = useWorkFilters(items,{orcid:normalized})
-  const onsiteCount = items.filter(item => item.match).length
-  const missingCount = items.length - onsiteCount
   const missingItems = items.filter(item => !item.match)
-
-  const visible = filtered.filter(({w:item}) => {
-    if (filter === 'onsite') return Boolean(item.match)
-    if (filter === 'missing') return !item.match
-    return true
-  })
+  const missingCount = missingItems.length
+  const visible = [
+    ...filtered.filter(({w}) => !w.match),
+    ...filtered.filter(({w}) => w.match),
+  ]
 
   const importOne = async (item, { silent = false } = {}) => {
     if (!onImport || item.match) return false
@@ -123,12 +113,6 @@ export default function OrcidWorks({ orcid, siteWorks = [], onImport, onOpenWork
     )
   }
 
-  const filterCount = (id) => {
-    if (id === 'onsite') return onsiteCount
-    if (id === 'missing') return missingCount
-    return items.length
-  }
-
   const currentStatus = profileUrl ? status : 'invalid'
 
   return (
@@ -164,11 +148,6 @@ export default function OrcidWorks({ orcid, siteWorks = [], onImport, onOpenWork
       {currentStatus === 'ready' && works.length > 0 && (
         <>
           {controls}
-          <select aria-label="Saytdagi mavjudligi" value={filter} onChange={e=>setFilter(e.target.value)}
-            className="mb-3 rounded-lg border border-gray-200 bg-white p-2 text-sm">
-            {FILTERS.map(option=><option key={option.id} value={option.id}>{option.label} ({filterCount(option.id)})</option>)}
-          </select>
-
           {onImport && missingCount > 0 && (
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <button
