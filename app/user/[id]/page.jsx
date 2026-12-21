@@ -1,11 +1,12 @@
 'use client'
+import { useWorkFilters } from '../../components/WorkFilters'
 import OrcidBadge,{directory} from '../../components/OrcidBadge'
 import ProfileAvatar from '../../components/ProfileAvatar'
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
-import { CATEGORIES, matchesWork, visibleCategory } from '../../lib/works'
+import { visibleCategory } from '../../lib/works'
 import DoiLink from '../../components/DoiLink'
 import { namesInOrder } from '../../lib/authorNames'
 
@@ -16,8 +17,6 @@ export default function UserProfile() {
   const router = useRouter()
   const [profile, setProfile] = useState(null)
   const [works, setWorks] = useState([])
-  const [category, setCategory] = useState(0)
-  const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -63,7 +62,8 @@ export default function UserProfile() {
   }, [id])
 
 
-  const filtered = works.filter(w => matchesWork(w, { search, category }))
+  const {controls,filtered:results}=useWorkFilters(works)
+  const filtered=results.map(row=>row.w)
 
   if (loading) return <div className="min-h-screen flex items-center justify-center">Yuklanmoqda...</div>
 
@@ -73,7 +73,7 @@ export default function UserProfile() {
         <Link href="/" className="text-xl font-bold text-blue-600">Academic Works</Link>
         <button onClick={() => router.back()} className="text-sm text-blue-600 hover:underline">Orqaga</button>
       </header>
-      <div className="max-w-5xl mx-auto p-6 flex flex-col lg:flex-row gap-6 items-start">
+      <div className="max-w-5xl mx-auto px-3 py-5 sm:p-6 flex flex-col lg:flex-row gap-6 items-start">
         <div className="w-full lg:w-64 flex-shrink-0">
           <div className="bg-white rounded-xl shadow p-6 lg:sticky lg:top-6">
             {profile && <div className="mb-4"><ProfileAvatar url={profile.avatar_url} /></div>}
@@ -82,29 +82,14 @@ export default function UserProfile() {
 
           </div>
         </div>
-        <div className="flex-1 w-full">
+        <div className="flex-1 min-w-0 w-full">
           {error && <div className="bg-red-50 text-red-600 text-sm rounded-xl p-4 mb-4">{error}</div>}
           {!profile && !error && (
             <div className="bg-white rounded-xl shadow p-6 mb-4 text-sm text-gray-500">Profil topilmadi</div>
           )}
           <h3 className="mb-3 font-semibold text-gray-800">Saytdagi ishlar</h3>
-          <input
-            type="text"
-            aria-label="Ishlar ichida qidirish"
-            placeholder="Ishlar ichida qidirish..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="w-full px-4 py-2 border border-gray-200 rounded-xl outline-none focus:border-blue-500 bg-gray-50 mb-4"
-          />
-          <div className="flex gap-2 mb-4 flex-wrap">
-            {CATEGORIES.map((cat, i) => (
-              <button key={i} onClick={() => setCategory(i)} aria-pressed={category === i}
-                className={`px-3 py-1.5 rounded-full text-sm font-medium transition ${category === i ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-100 shadow-sm'}`}>
-                {cat}
-              </button>
-            ))}
-          </div>
-          {filtered.length === 0 ? (
+          {controls}
+        {filtered.length === 0 ? (
             <div className="bg-white rounded-xl shadow p-12 text-center text-gray-500">
               <p>Hech narsa topilmadi</p>
             </div>

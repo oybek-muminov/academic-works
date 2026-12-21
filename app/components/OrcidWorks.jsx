@@ -1,8 +1,9 @@
 'use client'
+import {useWorkFilters} from './WorkFilters'
 import Mark from './Mark'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { findSiteMatch, matchesOrcidWork, normalizeOrcid, orcidUrl } from '../lib/orcid'
+import { findSiteMatch, categoryFromOrcidType, normalizeOrcid, orcidUrl } from '../lib/orcid'
 import DoiLink from './DoiLink'
 
 const FILTERS = [
@@ -19,7 +20,6 @@ export default function OrcidWorks({ orcid, siteWorks = [], onImport, onOpenWork
   const [status, setStatus] = useState('loading')
   const [works, setWorks] = useState([])
   const [error, setError] = useState('')
-  const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
   const [pending, setPending] = useState('')
   const [message, setMessage] = useState('')
@@ -52,13 +52,16 @@ export default function OrcidWorks({ orcid, siteWorks = [], onImport, onOpenWork
     }
   }, [normalized, profileUrl])
 
-  const items = works.map(work => ({ ...work, match: findSiteMatch(work, siteWorks) }))
+  const items = works.map(work => {
+    const match = findSiteMatch(work,siteWorks)
+    return {...work,match,category_id:categoryFromOrcidType(work.type),authors:work.authors||match?.authors||'',journal:work.journal||match?.journal||''}
+  })
+  const {controls,filtered} = useWorkFilters(items,{orcid:normalized})
   const onsiteCount = items.filter(item => item.match).length
   const missingCount = items.length - onsiteCount
   const missingItems = items.filter(item => !item.match)
 
-  const visible = items.filter(item => {
-    if (!matchesOrcidWork(item, { search })) return false
+  const visible = filtered.map(row=>row.w).filter(item => {
     if (filter === 'onsite') return Boolean(item.match)
     if (filter === 'missing') return !item.match
     return true
@@ -130,24 +133,19 @@ export default function OrcidWorks({ orcid, siteWorks = [], onImport, onOpenWork
   const currentStatus = profileUrl ? status : 'invalid'
 
   return (
-    <section className="bg-white rounded-xl shadow p-6 mb-4">
+    <section className="bg-white rounded-xl shadow px-2 py-4 sm:p-6 mb-4">
       <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
         <div>
           <h3 className="font-semibold text-gray-800">ORCID&apos;dagi nashrlar</h3>
-          {normalized && (
-            <p className="text-xs text-gray-500 mt-0.5">
-              ORCID iD: <span className="font-mono">{normalized}</span>
-            </p>
-          )}
         </div>
         {profileUrl && (
           <a
             href={profileUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs text-blue-600 border border-blue-200 bg-blue-50 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition"
+            title="ORCID profilini ochish" aria-label="ORCID profilini ochish" className="grid size-10 place-items-center rounded-lg hover:bg-gray-100"
           >
-            orcid.org da ko&apos;rish <Mark name="external"/>
+            <span className="account-orcid" aria-hidden="true">iD</span>
           </a>
         )}
       </div>
@@ -166,30 +164,11 @@ export default function OrcidWorks({ orcid, siteWorks = [], onImport, onOpenWork
 
       {currentStatus === 'ready' && works.length > 0 && (
         <>
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            {FILTERS.map(option => (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => setFilter(option.id)}
-                aria-pressed={filter === option.id}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                  filter === option.id ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
-              >
-                {option.label} ({filterCount(option.id)})
-              </button>
-            ))}
-          </div>
-
-          <input
-            type="text"
-            aria-label="ORCID nashrlari ichida qidirish"
-            placeholder="Sarlavha, jurnal, DOI yoki yil bo'yicha qidirish..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="w-full px-4 py-2 border border-gray-200 rounded-xl outline-none focus:border-blue-500 bg-gray-50 mb-3"
-          />
+          {controls}
+          <select aria-label="Saytdagi mavjudligi" value={filter} onChange={e=>setFilter(e.target.value)}
+            className="mb-3 rounded-lg border border-gray-200 bg-white p-2 text-sm">
+            {FILTERS.map(option=><option key={option.id} value={option.id}>{option.label} ({filterCount(option.id)})</option>)}
+          </select>
 
           {onImport && missingCount > 0 && (
             <div className="mb-3 flex flex-wrap items-center gap-2">

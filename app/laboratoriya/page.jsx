@@ -194,7 +194,7 @@ export default function Laboratory(){
  const wide=p&&!editing&&group(p.status)!==2
  const showTasks=mine||lines.some(x=>x.kind==='task'&&x.target===member)
  return <><header className="bg-[#24333f] text-white"><div className={'mx-auto flex max-w-[850px] items-center justify-between px-4 py-4'+(wide?' labWorkHeader':'')}>
- <Link href="/"><Mark name="back"/> Laboratoriya</Link><div className="flex items-center gap-2"><Bell inbox={inbox}/><Link href="/dashboard?from=laboratoriya">Dashboard</Link></div></div></header>
+ <Link href="/"><Mark name="back"/> Laboratoriya</Link><div className="flex items-center gap-2"><Bell inbox={inbox}/><Link href="/dashboard?from=laboratoriya">Hisob</Link></div></div></header>
  <main className={wide?'lab labWork':'lab'}><fieldset disabled={busy}>
  {error&&<p role="alert">{error}<button aria-label="Yopish" onClick={()=>warn("")}><Mark name="close"/></button></p>}
  {!uid||!loaded?'Yuklanmoqda…':<>

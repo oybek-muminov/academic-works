@@ -1,23 +1,20 @@
 "use client";
 import { watchPublicWorks } from "../lib/publicWorks";
 import Bell, { useInbox } from "../components/Notifications";
-import { useEffect, useState, useRef, useMemo, useLayoutEffect } from "react";
+import { useEffect, useState, useRef, useLayoutEffect } from "react";
 import { supabase } from "../lib/supabase";
 import Link from "next/link";
 import Eye from "./Eye";
-import { matches, namesInOrder } from "./Authors";
+import { matches } from "./Authors";
 import {
   normalizeDoi,
   doiUrl,
-  CATEGORIES,
-  matchesWork,
-  visibleCategory,
 } from "../lib/works";
 import { openWorkFile } from "../lib/files";
 
 import { directory } from "./OrcidBadge";
 import { linkedAuthors } from "../lib/authorNames";
-import "./Archive.css";
+import {useWorkFilters} from "./WorkFilters";
 export default function HomeClient({
   works: initialWorks = [],
   initialError = false,
@@ -32,7 +29,6 @@ export default function HomeClient({
       }),
     [],
   );
-  const [search, setSearch] = useState("");
   const [user, setUser] = useState(null);
   const inbox = useInbox(user?.id);
   const [participant, setParticipant] = useState(null);
@@ -66,99 +62,8 @@ export default function HomeClient({
     };
   }, [uid]);
 
-  const [selected, setSelected] = useState([[], [], [], []]);
   const [active, setActive] = useState(null);
-  const [dates, setDates] = useState({});
-  const [loading, setLoading] = useState(false);
-  const [menu, setMenu] = useState(-1);
-  const [offset, setOffset] = useState(0);
-  const nav = useRef(null);
-  const identifiers = useMemo(
-    () =>
-      JSON.stringify(
-        works
-          .map((w) => normalizeDoi(w.doi))
-          .filter(Boolean)
-          .sort(),
-      ),
-    [works],
-  );
-  useEffect(() => {
-    if (identifiers === "[]") return;
-    const c = new AbortController();
-    setLoading(true);
-    fetch("/api/public-years", { signal: c.signal })
-      .then((r) => (r.ok ? r.json() : {}))
-      .then((data) => {
-        if (!c.signal.aborted) setDates(data);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!c.signal.aborted) setLoading(false);
-      });
-    return () => c.abort();
-  }, [identifiers]);
-  const rows = useMemo(
-    () =>
-      works.map((w) => ({
-        w,
-        facets: [
-          [visibleCategory(w.category_id)].filter(Boolean),
-          namesInOrder(w.authors),
-          [w.journal?.trim()].filter(Boolean),
-          [dates[normalizeDoi(w.doi)]].filter(Boolean),
-        ],
-      })),
-    [works, dates],
-  );
-  const options = useMemo(
-    () =>
-      [
-        CATEGORIES.slice(1),
-        ...[1, 2, 3].map((i) =>
-          Array.from(new Set(rows.flatMap((r) => r.facets[i]))).sort((a, b) =>
-            a.localeCompare(b, "uz"),
-          ),
-        ),
-      ].map((v, i) => (i === 3 ? v.reverse() : v)),
-    [rows],
-  );
-  const filtered = rows.filter(
-    ({ w, facets }) =>
-      (matchesWork(w, { search }) ||
-        facets[1]
-          .join(" ")
-          .toLowerCase()
-          .includes(search.trim().toLowerCase())) &&
-      selected.every(
-        (s, i) =>
-          !s.length ||
-          s[i === 1 ? "every" : "some"]((x) => facets[i].includes(x)),
-      ),
-  );
-  useEffect(() => {
-    if (menu < 0) return;
-    function outside(e) {
-      if (!nav.current?.contains(e.target)) setMenu(-1);
-    }
-    function esc(e) {
-      if (e.key === "Escape") {
-        nav.current?.children[menu]?.focus();
-        setMenu(-1);
-      }
-    }
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("focusin", outside);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("focusin", outside);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [menu]);
-  function change(next) {
-    setSelected((old) => old.map((s, i) => (i === menu ? next : s)));
-  }
+  const {controls, filtered, dates}=useWorkFilters(works);
   return (
     <div className="om">
       <div className="om-wrap">
@@ -187,93 +92,11 @@ export default function HomeClient({
               ) && <i className="awDot" />}
             </Link>}
             <Link href={user ? "/dashboard" : "/login"} className="om-solid">
-              {user ? "Dashboard" : "Kirish"}
+              {user ? "Hisob" : "Kirish"}
             </Link>
           </div>
         </header>
-        <label className="om-search">
-          <svg
-            width="20"
-            height="20"
-            stroke="#587067"
-            fill="none"
-            strokeWidth="1.7"
-            aria-hidden="true"
-          >
-            <circle cx="8" cy="8" r="6.5" />
-            <path d="M13 13l6 6" />
-          </svg>
-          <input
-            type="search"
-            placeholder="Hujjat yoki muallifni qidirish"
-            aria-label="Qidirish"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
-        <div className="om-nav" ref={nav}>
-          {["Barchasi", "Muallif", "Jurnal", "Chop etilgan"].map((label, i) => (
-            <button
-              key={label}
-              className={"om-filter " + (selected[i].length ? "selected" : "")}
-              title={selected[i].join(", ") || label}
-              aria-expanded={menu === i}
-              onClick={e => {setOffset(e.currentTarget.offsetLeft);setMenu(menu === i ? -1 : i)}}
-            >
-              {label}
-            </button>
-          ))}
-          {menu >= 0 && (
-            <div
-              key={menu}
-              className="om-menu"
-              style={{
-                left:
-                  "min(" +
-                  offset +
-                  "px, max(0px, 100% - 300px))",
-              }}
-            >
-              <div>
-                {options[menu].length === 0 && (
-                  <p>
-                    {menu === 3 && loading
-                      ? "Yuklanmoqda…"
-                      : "Ma’lumot topilmadi"}
-                  </p>
-                )}
-                {options[menu].map((x) => (
-                  <label key={x}>
-                    <input
-                      type="checkbox"
-                      checked={selected[menu].includes(x)}
-                      onChange={(e) =>
-                        change(
-                          e.target.checked
-                            ? [...selected[menu], x]
-                            : selected[menu].filter((v) => v !== x),
-                        )
-                      }
-                    />
-                    {x}
-                  </label>
-                ))}
-              </div>
-              <footer>
-                <button onClick={() => change([])}>Tozalash</button>
-                <button
-                  className="om-solid"
-                  onClick={() => {
-                    nav.current.children[menu].focus();
-                    setMenu(-1);
-                  }}
-                >
-                  Tayyor
-                </button>
-              </footer>
-            </div>
-          )}
-        </div>
+        {controls}
         <main>
           {failed && (
             <p role="alert">Ishlarni yuklab bo‘lmadi. Qayta urinib ko‘ring.</p>
@@ -285,7 +108,6 @@ export default function HomeClient({
               key={w.id}
               aria-haspopup="dialog"
               onClick={(e) => {
-                setMenu(-1);
                 setActive({ w, facets, row: e.currentTarget });
               }}
             >
