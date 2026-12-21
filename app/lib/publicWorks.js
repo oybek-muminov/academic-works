@@ -1,3 +1,4 @@
+import { syncEnabled } from './syncEnabled.js'
 import { dedupeWorks } from './works.js'
 
 // Faqat ko'rsatish uchun kerakli ustunlar — ortiqcha ma'lumot yuklanmaydi.
@@ -48,7 +49,26 @@ export function publicWorksChanged() {
 }
 
 export function watchPublicWorks(onResult) {
-  let request
+  let request, known
+  // Check only a revision on the regular timer. Focus and local edits bypass it.
+  const poll = async () => {
+    if (document.hidden || request) return
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    const current = new AbortController()
+    request = current
+    let next
+    try {
+      const response = await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + '/rest/v1/rpc/aw_public_revision', {
+        method: 'POST', body: '{}', signal: current.signal, cache: 'no-store',
+        headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }
+      })
+      if (response.ok) next = await response.json()
+    } catch { /* Fall back to a fresh list. */ }
+    if (current.signal.aborted) return
+    request = null
+    if (next && next === known) return
+    if (await refresh()) known = next
+  }
   const refresh = async () => {
     if (document.hidden) return
     request?.abort()
@@ -58,6 +78,7 @@ export function watchPublicWorks(onResult) {
     if (!current.signal.aborted) {
       request = null
       onResult(result)
+      return !result.failed
     }
   }
   const changed = event => { if (event.key === revision) refresh() }
@@ -67,7 +88,7 @@ export function watchPublicWorks(onResult) {
   const focus = () => { if (!request || request.signal.aborted) refresh() }
   window.addEventListener('focus', focus)
   document.addEventListener('visibilitychange', refresh)
-  const timer = setInterval(refresh, 15000)
+  const timer = setInterval(syncEnabled ? poll : refresh, 15000)
   // Back navigation can mount a cached Next.js route even with no-store.
   if (recheckOnMount) refresh()
   recheckOnMount = true

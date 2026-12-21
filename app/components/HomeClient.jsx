@@ -53,7 +53,7 @@ export default function HomeClient({ works: initialWorks = [], initialError = fa
             <div className="flex items-center gap-2 flex-shrink-0">
               <div className="text-white"><Bell inbox={inbox}/></div>
               <Link href={user ? '/laboratoriya' : '/login?next=laboratoriya'} className="border border-white text-white px-3 py-2 rounded-lg text-sm hover:bg-blue-700">
-                Laboratoriya{inbox.unread.some(n=>!n.deleted&&!n.published)&&<i className="awDot"/>}
+                Laboratoriya{inbox.unread.some(n=>n.project&&!n.deleted&&!n.published)&&<i className="awDot"/>}
               </Link>
               {user ? (
                 <Link href="/dashboard" className="bg-white text-blue-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-50">Dashboard</Link>

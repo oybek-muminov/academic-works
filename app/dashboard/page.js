@@ -1,4 +1,5 @@
 'use client'
+import {syncEnabled} from '../lib/syncEnabled'
 import { publicWorksChanged } from '../lib/publicWorks'
 import { OrcidReminder } from '../components/OrcidSettings'
 import { verifiedOrcid } from '../lib/orcidAuth'
@@ -49,13 +50,15 @@ export default function Dashboard() {
   const lastHydratedDoi = useRef('')
 
   const fetchWorks = useCallback(async (userId) => {
-    const { data: linked } = await supabase.from('work_authors').select('work_id').eq('profile_id', userId)
-    const ids = (linked || []).map(a=>a.work_id)
-    const filter = 'user_id.eq.' + userId + (ids.length ? ',id.in.(' + ids.join(',') + ')' : '')
-    const { data, error } = await supabase
-      .from('works')
-      .select('id,user_id,title,description,authors,category_id,is_public,file_url,file_name,doi,journal,created_at')
-      .or(filter)
+    let query
+    if(syncEnabled)query=supabase.rpc('aw_my_works')
+    else {
+      const {data:linked}=await supabase.from('work_authors').select('work_id').eq('profile_id',userId)
+      const ids=(linked||[]).map(row=>row.work_id)
+      query=supabase.from('works').select('id,user_id,title,description,authors,category_id,is_public,file_url,file_name,doi,journal,created_at')
+        .or('user_id.eq.'+userId+(ids.length?',id.in.('+ids.join(',')+')':''))
+    }
+    const { data, error } = await (syncEnabled ? query.select('id,user_id,title,description,authors,category_id,is_public,file_url,file_name,doi,journal,created_at') : query)
       .order('created_at', { ascending: false })
     if (error) {
       console.error('Works fetch failed:', error)
@@ -160,11 +163,18 @@ export default function Dashboard() {
       const currentUser = await getSessionUser()
       if (!currentUser) { router.push('/login'); return }
       setUser(currentUser)
+      if (syncEnabled && verifiedOrcid(currentUser)) supabase.rpc('aw_orcid_sync').then(({error})=>{
+        if(error) console.warn('ORCID jadvali yuklanmadi')
+      })
       await Promise.all([fetchWorks(currentUser.id), fetchProfile(currentUser.id)])
     }
     getUser()
   }, [fetchWorks, fetchProfile, router])
 
+  useEffect(() => {
+    if(!user || loading || error || !inbox.unread.some(n=>n.kind==='orcid'))return
+    if(new URLSearchParams(location.search).get('orcid')==='imports') inbox.send('orcid')
+  }, [user, loading, error, inbox.send, inbox.count])
   const filtered = works.filter(w => matchesWork(w, { search, category }))
   const publicCount = works.filter(w => w.is_public).length
   const hasOrcid = Boolean(profile?.orcid && orcidUrl(profile.orcid))

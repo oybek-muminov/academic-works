@@ -1,8 +1,10 @@
 'use client'
+import {syncEnabled} from '../lib/syncEnabled'
 import {useEffect,useId,useState,useCallback,useRef} from 'react'
 import {supabase} from '../lib/supabase'
 import './notifications.css'
 const verbs={
+ orcid:'· Sinxronlash',
  invite:'sizni ishga qo‘shdi',task:'sizga topshiriq berdi',forward:'sizga fayl uzatdi',note:'izoh yozdi',
  renamed:'maqola nomini o‘zgartirdi',journalChanged:'jurnalni o‘zgartirdi',edited:'nom va jurnalni o‘zgartirdi',
  title:'yangi nom taklif qildi',journal:'jurnal taklif qildi',file:'fayl yukladi',shared:'faylni ulashdi',
@@ -24,13 +26,16 @@ function grouped(items){
 }
 export function useInbox(uid){
  const [box,set]=useState(null),[failed,fail]=useState(false)
+ const revision=useRef({})
  const queue=useRef(Promise.resolve())
  const send=useCallback((cmd='list',ids=[],pid=null)=>{
   if(!uid||cmd==='read'&&!ids.length)return
   queue.current=queue.current.then(async()=>{
-   const {data,error}=await supabase.rpc('lab_preview_inbox',{cmd,ids,pid})
+   const {data,error}=syncEnabled
+     ? await supabase.rpc('aw_inbox',{cmd,ids,pid,known:revision.current.uid===uid?revision.current.value:null})
+     : await supabase.rpc('lab_preview_inbox',{cmd,ids,pid})
    fail(!!error)
-   if(!error)set({...data,uid})
+   if(!error&&!data.unchanged){revision.current={uid,value:data.revision};set({...data,uid})}
   }).catch(()=>fail(true))
   return queue.current
  },[uid])
@@ -58,7 +63,7 @@ export default function Bell({inbox}){
  <div><strong>Bildirishnomalar</strong>{count>0&&<button onClick={()=>send('all')}>Barchasini o‘qidim</button>}</div>
  {failed?<p role="alert">Yangilab bo‘lmadi. <button onClick={()=>send()}>Qayta urinish</button></p>:!groups.length&&<p>{loading?'Yuklanmoqda…':'Hozircha xabar yo‘q'}</p>}
  {groups.map(n=>{
- const href=n.deleted?null:n.published?'/works/'+n.published:'/laboratoriya?project='+n.project+(n.member?'&member='+n.member:'')+(n.entry?'&entry='+n.entry:'')
+ const href=n.kind==='orcid'?'/dashboard?orcid=imports':n.deleted?null:n.published?'/works/'+n.published:'/laboratoriya?project='+n.project+(n.member?'&member='+n.member:'')+(n.entry?'&entry='+n.entry:'')
  const Tag=href?'a':'button'
  return <Tag key={n.id} href={href||undefined} className="awNotice" data-new={!n.read_at} onClick={()=>{if(!href&&!n.read_at)send('read',[n.id])}}>
  <strong>{n.actor_name}</strong> {n.total>1?n.total+' ta ':''}{verbs[n.kind]}

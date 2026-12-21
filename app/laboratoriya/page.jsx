@@ -1,4 +1,5 @@
 'use client'
+import {syncEnabled} from '../lib/syncEnabled'
 import { publicWorksChanged } from '../lib/publicWorks'
 import Bell,{useInbox,useVisibleNotices} from '../components/Notifications'
 import Mark from '../components/Mark'
@@ -61,11 +62,16 @@ export default function Laboratory(){
  },[])
  const refresh=useCallback(async(force=true)=>{
    const ticket=++sequence.current
-   const list=await result(db.from('lab_projects').select('*').neq('status','published').order('created_at',{ascending:false}))
-   const stamp=JSON.stringify([id,list])
-   if(!force&&stamp===revision.current)return
-   const entries=id&&list.some(p=>p.id===id)?await result(db.from('lab_entries').select('*').eq('project_id',id).order('updated_at',{ascending:false})):[]
-   const data={projects:list,entries,revision:stamp}
+   let data
+   if(syncEnabled){
+     data=await result(db.rpc('aw_lab_view',{current_project:id&&id!=='new'?id:null,known:force?null:revision.current}))
+   }else{
+     const list=await result(db.from('lab_projects').select('*').neq('status','published').order('created_at',{ascending:false}))
+     const stamp=JSON.stringify([id,list])
+     if(!force&&stamp===revision.current)return
+     const entries=id&&list.some(p=>p.id===id)?await result(db.from('lab_entries').select('*').eq('project_id',id).order('updated_at',{ascending:false})):[]
+     data={projects:list,entries,revision:stamp}
+   }
    if(ticket!==sequence.current||data.unchanged)return
    revision.current=data.revision
    projects(data.projects);items(data.entries);ready(true)
