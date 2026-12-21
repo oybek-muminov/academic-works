@@ -1,0 +1,262 @@
+.om {
+  background: #fdfdfa;
+  color: #192f29;
+  min-height: 100dvh;
+  font:
+    15px/1.45 Arial,
+    sans-serif;
+}
+.om-wrap {
+  width: min(916px, 94%);
+  margin: auto;
+  padding-bottom: 44px;
+}
+.om-top,
+.om-account,
+.om-top h1,
+.om-filter,
+.om-nav,
+.om-meta,
+.om-tools,
+.om-menu label,
+.om-menu footer {
+  display: flex;
+  align-items: center;
+}
+.om-top,
+.om-meta,
+.om-menu footer {
+  justify-content: space-between;
+  gap: 10px;
+}
+.om-top {
+  padding: 30px 0 24px;
+  flex-wrap: wrap;
+}
+.om-top h1 {
+  font:
+    bold 25px Georgia,
+    serif;
+  gap: 10px;
+}
+.om-account,
+.om-tools,
+.om-nav {
+  gap: 8px;
+}
+.om-account > a,
+.om-filter,
+.om-menu button,
+.om-tools button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  background: white;
+  border: 1px solid #d6dfd9;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font:
+    14px Arial,
+    sans-serif;
+}
+.om .om-solid,
+.om-filter[aria-expanded="true"],
+.om-filter.selected {
+  color: white;
+  background: #245e4e;
+  border-color: #245e4e;
+}
+.om .om-solid:hover {
+  background: #174637;
+}
+.om-search {
+  position: relative;
+  display: block;
+}
+.om-search svg {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+}
+.om-search input {
+  background: white;
+  border: 1px solid #cddbd3;
+  border-radius: 9px;
+  width: 100%;
+  height: 52px;
+  padding: 0 16px 0 46px;
+  font-size: 16px;
+}
+.om-nav {
+  margin: 12px 0 25px;
+  position: relative;
+}
+.om-filter {
+  gap: 12px;
+  white-space: nowrap;
+}
+.om-filter:after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.4px 1.4px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.om-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  background: white;
+  border: 1px solid #dae3dd;
+  border-radius: 12px;
+  padding: 10px;
+  width: min(300px, 100%);
+  box-shadow: 0 10px 28px #17382c20;
+  z-index: 5;
+}
+.om-menu > div {
+  overflow: auto;
+  max-height: 40dvh;
+  overscroll-behavior: contain;
+}
+.om-menu label,
+.om-menu p {
+  padding: 10px 6px;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.om-menu input {
+  width: 17px;
+  height: 17px;
+  accent-color: #245e4e;
+  flex-shrink: 0;
+}
+.om-menu footer {
+  padding-top: 8px;
+}
+.om-row,
+.om-head {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 20px 0;
+  overflow-wrap: anywhere;
+  border-top: 1px solid #dae1db;
+}
+.om-row:hover,
+.om-menu label:hover,
+.om-filter:hover:not(.selected):not([aria-expanded="true"]) {
+  background: #eef4ef;
+}
+.om-title {
+  display: block;
+  font:
+    normal 23px/1.25 Georgia,
+    serif;
+}
+.om-names {
+  display: block;
+  color: #556960;
+  font-size: 14px;
+  line-height: 1.55;
+  margin-top: 7px;
+}
+html:has(.om-dialog[open]) {
+  overflow: hidden;
+}
+.om-dialog {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  color: inherit;
+  background: transparent;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+}
+.om-dialog::backdrop {
+  background: transparent;
+}
+.om-sheet {
+  position: absolute;
+  background: white;
+  border-radius: 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow:
+    0 16px 44px #10342826,
+    0 0 0 1px #23544420;
+  overflow-wrap: anywhere;
+  padding: 0 var(--pad);
+}
+.om-head {
+  border-color: transparent;
+}
+.om-meta {
+  border-top: 1px solid #dce6df;
+  padding: 14px 0 18px;
+  line-height: 1.6;
+  font-size: 14px;
+}
+.om-sheet a {
+  color: #245e4e;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.om-meta a {
+  display: block;
+}
+.om-tools {
+  flex: none;
+}
+.om-tools button {
+  min-height: 42px;
+  font-weight: 600;
+}
+@media (max-width: 560px) {
+  .om-top {
+    padding: 20px 0;
+  }
+  .om-top h1 {
+    font-size: 20px;
+    gap: 5px;
+  }
+  .om-account {
+    gap: 4px;
+  }
+  .om-account > a {
+    padding: 6px 8px;
+    font-size: 12px;
+    min-height: 36px;
+  }
+  .om-nav {
+    gap: 4px;
+    margin-bottom: 18px;
+  }
+  .om-filter {
+    font-size: clamp(10px, 3.2vw, 14px);
+    padding: 0 1vw;
+    height: 42px;
+    gap: 1.4vw;
+    flex: auto;
+  }
+  .om-filter:after {
+    width: 5px;
+    height: 5px;
+  }
+  .om-title {
+    font-size: 20px;
+  }
+  .om-names,
+  .om-meta {
+    font-size: 13px;
+  }
+  .om-tools button {
+    padding: 8px 11px;
+  }
+}
