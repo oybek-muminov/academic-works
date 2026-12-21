@@ -17,6 +17,7 @@ import { storagePath } from '../lib/filePath'
 import DoiLink from '../components/DoiLink'
 import { namesInOrder } from '../lib/authorNames'
 import dynamic from 'next/dynamic'
+const AuthorReview=dynamic(()=>import('../components/AuthorReview'))
 const OrcidWorks=dynamic(()=>import('../components/OrcidWorks'),{loading:()=> <p>Yuklanmoqda…</p>})
 
 const MAX_FILE_MB = 20
@@ -682,6 +683,7 @@ export default function Dashboard() {
                 <div>
                   {visibleCategory(work.category_id) && <span className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full mb-2 inline-block">{visibleCategory(work.category_id)}</span>}
                   <h3 className="font-semibold text-gray-900"><Link href={`/works/${work.id}`} className="hover:underline">{work.title}</Link></h3>
+                  {syncEnabled&&work.authors&&work.user_id===user.id&&<AuthorReview work={work}/>}
                   {work.description && <p className="text-sm text-gray-700 border border-blue-200 mt-1 px-2 py-1"> {work.description}</p>}
                   {work.authors && <p className="text-xs text-gray-600 mt-2">{namesInOrder(work.authors).join(', ')}</p>}
                   {(work.journal || work.doi) && (
