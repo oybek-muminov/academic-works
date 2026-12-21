@@ -1,4 +1,5 @@
 'use client'
+import OrcidBadge,{directory as getDirectory} from '../components/OrcidBadge'
 import {syncEnabled} from '../lib/syncEnabled'
 import { publicWorksChanged } from '../lib/publicWorks'
 import Bell,{useInbox,useVisibleNotices} from '../components/Notifications'
@@ -50,12 +51,13 @@ export default function Laboratory(){
  const [batch,nextBatch]=useState(0)
  const [busy,lock]=useState(false),[error,warn]=useState(''),[loaded,ready]=useState(false)
  const p=rows.find(x=>x.id===id)
+ const verified=u=>people.find(x=>x.id===u)?.verified_orcid
  const name=u=>people.find(x=>x.id===u)?.full_name||'Ism kiritilmagan'
  const creating=id==='new'
  const revision=useRef(null), sequence=useRef(0)
  const directory=useCallback(async()=>{
    const [users,visible]=await Promise.all([
-    result(db.from('profiles').select('id,full_name,university').order('full_name')),
+    result(getDirectory()),
     result(db.from('lab_availability').select('profile_id'))
    ])
    setAvailable(visible.map(x=>x.profile_id));profiles(users)
@@ -200,13 +202,13 @@ export default function Laboratory(){
  {editing||id==='new'?<form onSubmit={submit} key={id}><h1>{p?'Tahrirlash':'Yangi ish'}</h1>
  <input required name="title" placeholder="Maqola nomi" defaultValue={p?.title}/><input name="journal" placeholder="Jurnal" defaultValue={p?.journal}/>
  <textarea name="note" placeholder="Izoh" defaultValue={p?.note}/>{!p&&<input type="file" name="files" multiple/>}
- <h2>Ishtirokchilar</h2>{!candidates.length&&<p>Hozircha yangi ishga qo‘shish mumkin bo‘lgan ishtirokchi yo‘q.</p>}{candidates.map(x=><label key={x.id}><input type="checkbox" name="members" value={x.id} defaultChecked={p?.members.includes(x.id)}/> {x.full_name} · {x.university}</label>)}
+ <h2>Ishtirokchilar</h2>{!candidates.length&&<p>Hozircha yangi ishga qo‘shish mumkin bo‘lgan ishtirokchi yo‘q.</p>}{candidates.map(x=><label key={x.id}><input type="checkbox" name="members" value={x.id} defaultChecked={p?.members.includes(x.id)}/> {x.full_name}<OrcidBadge id={x.verified_orcid}/> · {x.university}</label>)}
  <button>{p?'Saqlash':'Qoralama'}</button>{(!p||p.status==='draft')&&<button className="primary" value="start">Yuborish</button>}</form>
  :!p?<><nav>{['Jarayonda','Qoralamalar','Yuborilganlar'].map((t,i)=><button key={t} aria-pressed={tab===i} onClick={()=>switchTab(i)}>{t}{counts.some(n=>group(n.status)===i)&&<i className="awDot"/>}</button>)}</nav>
  <section className="papers">{rows.filter(x=>group(x.status)===tab).map(x=><button className="row" key={x.id} onClick={()=>open(x.id)}><Mark name="file"/><span>{x.title}{badge(counts.filter(n=>n.project===x.id))}<small>{name(x.owner_id)}{x.ready&&<strong className="readyBadge">Yuborishga tayyor</strong>}</small></span><Mark name="next"/></button>)}
  {!rows.some(x=>group(x.status)===tab)&&<div className="blank"><Mark name="folder"/>{['Hozircha ish yo‘q','Qoralamalar yo‘q','Yuborilgan ishlar yo‘q'][tab]}</div>}</section><button className="row create" onClick={()=>open('new')}><Mark name="plus"/> Yangi ish</button></>
  :member?<div key={member}>
- <div className="worker"><div><h1>{member===uid?'Ish maydoni':name(member)}</h1><p>{p.title}</p></div><Link href={'/user/'+member}>Ombor <Mark name="external"/></Link></div>
+ <div className="worker"><div><h1>{member===uid?'Ish maydoni':name(member)}<OrcidBadge id={verified(member)}/></h1><p>{p.title}</p></div><Link href={'/user/'+member}>Ombor <Mark name="external"/></Link></div>
  <div className={showTasks?'workColumns':'workColumns withoutTasks'}>
  {showTasks?<section className="tasks"><h2><Mark name="task"/>Topshiriq</h2>
  {lines.filter(x=>x.kind==='task'&&x.target===member).map(x=><p id={'entry-'+x.id} data-seen={seen(x.id)} key={x.id}>{x.body}</p>)}
@@ -224,8 +226,8 @@ export default function Laboratory(){
  {mine?<button onClick={()=>edit(true)}><Mark name="edit"/> Tahrirlash</button>:<details><summary>Taklif kiritish</summary>{message('title',p.owner_id,'Maqola nomi')}{message('journal',p.owner_id,'Jurnal')}</details>}
  {mine&&lines.filter(x=>['title','journal'].includes(x.kind)).map(x=><p id={'entry-'+x.id} data-seen={seen(x.id)} key={x.id}>{name(x.actor)} · {x.body} <button onClick={()=>save(()=>action('edit',{...p,[x.kind]:x.body}))}>Tanlash</button></p>)}
  <div className={p.status==='draft'?'workColumns draftColumns':'workColumns'}>
- <section className="team"><h2><Mark name="people"/>Ishtirokchilar</h2><details><summary>{name(p.owner_id)}{news.some(n=>n.member===p.owner_id)&&<button onClick={()=>visit(p.owner_id)}>Yangi xabar</button>}</summary><p>{p.note}</p><Link href={'/user/'+p.owner_id}>Ombor <Mark name="external"/></Link></details>
- {p.members.map(u=><button key={u} className="row" onClick={()=>visit(u)}>{u===uid?<><Mark name="upload"/> Yuklash</>:name(u)} {news.some(n=>n.member===u)?<span className="dot" title="Yangilik bor"/>:null}<Mark name="next"/></button>)}</section>
+ <section className="team"><h2><Mark name="people"/>Ishtirokchilar</h2><details><summary>{name(p.owner_id)}<OrcidBadge id={verified(p.owner_id)}/>{news.some(n=>n.member===p.owner_id)&&<button onClick={()=>visit(p.owner_id)}>Yangi xabar</button>}</summary><p>{p.note}</p><Link href={'/user/'+p.owner_id}>Ombor <Mark name="external"/></Link></details>
+ {p.members.map(u=><button key={u} className="row" onClick={()=>visit(u)}>{u===uid?<><Mark name="upload"/> Yuklash</>:<>{name(u)}<OrcidBadge id={verified(u)}/></>} {news.some(n=>n.member===u)?<span className="dot" title="Yangilik bor"/>:null}<Mark name="next"/></button>)}</section>
  {files('file',p.owner_id)}{group(p.status)===0&&<div className="finalColumn">
  {files('final')}
  <div className="readyBar">
@@ -248,10 +250,15 @@ function Publish({p,people,uid,save,done}){
    if(!res.ok)throw Error('DOI topilmadi')
    if(data.title)rename(data.title)
    if(data.journal)update(data.journal)
-   if(data.authors)set(namesInOrder(data.authors).map(name=>{
-    const found=people.filter(u=>matches(name,u.full_name))
-    return {name,profile:found.length===1?found[0].id:''}
-   }))
+   if(data.authors){
+    const rows=data.contributors?.length?data.contributors:namesInOrder(data.authors).map(name=>({name}))
+    set(rows.map(({name,orcid,authenticated})=>{
+     const exact=orcid&&people.find(person=>person.verified_orcid===orcid)
+     const possible=people.filter(person=>matches(name,person.full_name)&&(!orcid||!person.verified_orcid||person.verified_orcid===orcid))
+     if(exact&&authenticated&&rows.filter(r=>r.orcid===orcid).length===1)return {name,profile:exact.id}
+     return {name,profile:'',suggestion:exact||(possible.length===1?possible[0]:null)}
+    }))
+   }
   })
  }
  function submit(e){
@@ -282,7 +289,8 @@ function Publish({p,people,uid,save,done}){
  <input name="citation" placeholder="Yil, jild, son va sahifalar"/>
  <h2>Mualliflar</h2>
  {authors.map((a,i)=><div key={i}><input placeholder={(i+1)+'. Muallif'} required value={a.name} onChange={e=>set(authors.map((x,j)=>i===j?{name:e.target.value,profile:''}:x))}/>
- <select aria-label="Profil" value={a.profile} onChange={e=>set(authors.map((x,j)=>i===j?{...a,profile:e.target.value}:x))}><option value="">Profilga bog‘lanmagan</option>{people.map(x=><option key={x.id} value={x.id}>{x.full_name} · {x.university}</option>)}</select>
+ {a.suggestion&&!a.profile&&<button type="button" onClick={()=>set(authors.map((x,j)=>i===j?{...a,profile:a.suggestion.id}:x))}>Ehtimoliy moslik · {a.suggestion.full_name} · {a.suggestion.university} — tanlash</button>}
+ <select aria-label="Profil" value={a.profile} onChange={e=>set(authors.map((x,j)=>i===j?{...a,profile:e.target.value}:x))}><option value="">Profilga bog‘lanmagan</option>{people.map(x=><option key={x.id} value={x.id}>{x.full_name} · {x.university}{x.verified_orcid?' · ORCID '+x.verified_orcid:''}</option>)}</select>
  {i>0&&<button type="button" onClick={()=>{const list=authors.slice();list.splice(i,1);list.splice(i-1,0,a);set(list)}} aria-label="Yuqoriga"><Mark name="up"/></button>}
  {authors.length>1&&<button type="button" onClick={()=>set(authors.filter((_,j)=>j!==i))}>Olib tashlash</button>}</div>)}
  <button type="button" onClick={()=>set([...authors,{name:'',profile:''}])}><Mark name="plus"/> Muallif</button>

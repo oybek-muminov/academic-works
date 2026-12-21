@@ -1,3 +1,4 @@
+import { normalizeOrcid, isValidOrcid } from '../../../lib/orcid'
 import { doiApiPath, isValidDoi, normalizeDoi } from '../../../lib/works'
 
 const CROSSREF_TIMEOUT_MS = 10000
@@ -51,11 +52,16 @@ export async function GET(request, { params }) {
       return Response.json({ error: 'Crossref bo\'sh javob qaytardi.' }, { status: 502 })
     }
 
-    const authors = (item.author || []).map(authorName).filter(Boolean)
+    const contributors = (item.author || []).filter(authorName).map(person=>{
+      const id=normalizeOrcid(person.ORCID || '')
+      return {name:authorName(person),orcid:isValidOrcid(id)?id:null,authenticated:person['authenticated-orcid']===true}
+    })
+    const authors = contributors.map(x=>x.name)
 
     const body = {
       doi,
       title: (item.title || [])[0] || '',
+      contributors,
       authors: authors.join(', '),
       journal: (item['container-title'] || [])[0] || item.publisher || '',
       year: item.issued?.['date-parts']?.[0]?.[0] || null,

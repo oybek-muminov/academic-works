@@ -29,7 +29,7 @@ export function OrcidReminder({uid}){
   </aside>
 }
 
-export function OrcidSettings({id,name,university,onName,onUniversity}){
+export function OrcidSettings({id,onEmail,name,university,onName,onUniversity}){
   const [data,update]=useState(null)
   const [busy,setBusy]=useState(false)
   const [error,fail]=useState(false)
@@ -45,7 +45,9 @@ export function OrcidSettings({id,name,university,onName,onUniversity}){
     setBusy(true)
     try{
       if(!syncEnabled){
-        const response=await fetch('/api/orcid/'+id+'/profile')
+        const {data:{session}}=await supabase.auth.getSession()
+        if(!session)throw Error()
+        const response=await fetch('/api/orcid/'+id+'/profile',{headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'})
         const info=await response.json()
         if(!response.ok||!('name' in info))throw Error()
         update(info)
@@ -66,6 +68,15 @@ export function OrcidSettings({id,name,university,onName,onUniversity}){
       {error||data?.failed?'ORCID bilan bog‘lanib bo‘lmadi. Keyinroq qayta urining.':data?.checked&&
         <p>{data.cached?'So‘nggi natija. ':''}{data.added?data.added+' ta nashr shaxsiy ro‘yxatga qo‘shildi.':'Yangi nashr topilmadi.'} {data.more?'Qolganlari navbatda.':''}</p>}
     </div>
+    {onEmail&&data?.emails?.map(email=><div key={email} className="border-t pt-2 break-all">
+      <span>ORCID · {email}</span>
+      <button type="button" className="block font-semibold text-blue-700 py-1" onClick={()=>onEmail(email)}>Email maydoniga qo‘yish</button>
+      <small>Quyidagi maydondan tasdiqlash havolasini yuboring.</small>
+    </div>)}
+    {data?.details?.length>0&&<details>
+      <summary className="cursor-pointer font-medium">ORCID’dagi boshqa ma’lumotlar</summary>
+      {data.details.map((row,i)=><p className="py-1" key={i}>{row.label} · {row.value}</p>)}
+    </details>}
     {data?.matches?.map((id,i)=><Link className="block underline" key={id} href={'/works/'+id}>Ombordagi mos nashrni tekshirish · {i+1}</Link>)}
     {[[data?.name,name,onName,'Ism-familiya'],[data?.university,university,onUniversity,'Universitet']].map(([value,old,apply,label])=>
       value&&value!==old?<div key={label} className="border-t pt-2">

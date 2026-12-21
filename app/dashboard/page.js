@@ -1,4 +1,5 @@
 'use client'
+import OrcidBadge from '../components/OrcidBadge'
 import {syncEnabled} from '../lib/syncEnabled'
 import { publicWorksChanged } from '../lib/publicWorks'
 import { OrcidReminder } from '../components/OrcidSettings'
@@ -404,7 +405,7 @@ export default function Dashboard() {
 
             {/* Name */}
             <h2 className="font-bold text-center text-base mb-1 text-gray-900">
-              {profile?.full_name || 'Ism kiritilmagan'}
+              {profile?.full_name || 'Ism kiritilmagan'}<OrcidBadge id={verifiedOrcid(user)}/>
             </h2>
 
             {/* Email */}

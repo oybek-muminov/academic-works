@@ -171,7 +171,7 @@ export default function ProfilePage() {
               «ORCID nashrlari» bo&apos;limida avtomatik ko&apos;rinadi.
             </p>
           </div>
-          {verified&&<OrcidSettings id={verified} name={fullName} university={university} onName={v=>{setFullName(v);setSuccess(false)}} onUniversity={v=>{setUniversity(v);setSuccess(false)}}/>}
+          {verified&&<OrcidSettings id={verified} onEmail={!user.email&&!sent?setContact:null} name={fullName} university={university} onName={v=>{setFullName(v);setSuccess(false)}} onUniversity={v=>{setUniversity(v);setSuccess(false)}}/>}
           {!user?.email&&<form onSubmit={async e=>{
             e.preventDefault()
             const {error}=await supabase.auth.updateUser({email:contact.trim()},{emailRedirectTo:location.origin+'/profile'})
@@ -179,7 +179,7 @@ export default function ProfilePage() {
             else setSent(true)
           }}>
             <label className="text-sm">Email manzili (ixtiyoriy)
-            <input required type="email" value={contact} onChange={e=>setContact(e.target.value)} className="w-full border rounded-lg p-3"/></label>
+            <input required type="email" value={contact} onChange={e=>{setSent(false);setContact(e.target.value)}} className="w-full border rounded-lg p-3"/></label>
             <button className="text-sm py-2 text-blue-700" disabled={sent}>{sent?'Tasdiqlash havolasi yuborildi':'Havola yuborish'}</button>
           </form>}
           <div>

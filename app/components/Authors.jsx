@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import OrcidBadge,{directory} from './OrcidBadge'
 import Link from 'next/link'
 import { supabase } from '../lib/supabase'
 
@@ -25,7 +26,7 @@ export default function Authors({ value, workId }) {
   useEffect(() => {
     let active = true
     if (workId) supabase.from('work_authors').select('position,name,profile_id').eq('work_id',workId).order('position').then(({data})=>{if(active)setLinks(linkedAuthors(data || []))})
-    supabase.from('profiles').select('id,full_name,university').then(({ data }) => {
+    directory().then(({ data }) => {
       if (active && data) setProfiles(data)
     })
     return () => { active = false }
@@ -38,7 +39,7 @@ export default function Authors({ value, workId }) {
       const profile = links.length ? profiles.find(x=>x.id===links[i].profile_id) : candidates.length === 1 ? candidates[0] : null
       return <li key={i} className="py-3">
         {profile ? <Link href={'/user/' + profile.id} className="block text-blue-700 hover:underline">
-          {name} {!links.length && <span className="text-xs text-gray-500">· Ehtimoliy moslik</span>}
+          {name}{links.length>0&&<OrcidBadge id={profile.verified_orcid}/>} {!links.length && <span className="text-xs text-gray-500">· Ehtimoliy moslik</span>}
           {profile.university && <span className="block text-xs text-gray-500">{profile.university}</span>}
         </Link> : name}
       </li>

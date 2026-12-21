@@ -1,4 +1,5 @@
 'use client'
+import OrcidBadge,{directory} from '../../components/OrcidBadge'
 import ProfileAvatar from '../../components/ProfileAvatar'
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
@@ -8,7 +9,6 @@ import { CATEGORIES, matchesWork, visibleCategory } from '../../lib/works'
 import DoiLink from '../../components/DoiLink'
 import { namesInOrder } from '../../lib/authorNames'
 
-const PROFILE_COLUMNS = 'id,full_name,university,avatar_url'
 const WORK_COLUMNS = 'id,user_id,title,authors,category_id,journal,doi,file_url,file_name,created_at'
 
 export default function UserProfile() {
@@ -30,7 +30,7 @@ export default function UserProfile() {
     const ids = (linked || []).map(a=>a.work_id)
     const filter = 'user_id.eq.' + id + (ids.length ? ',id.in.(' + ids.join(',') + ')' : '')
       const [profileResult, worksResult] = await Promise.all([
-        supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', id).maybeSingle(),
+        directory(id).maybeSingle(),
         supabase
           .from('works')
           .select(WORK_COLUMNS + ',work_authors(profile_id)')
@@ -51,7 +51,7 @@ export default function UserProfile() {
       if (worksResult.error) console.error('Works fetch failed:', worksResult.error)
 
       setProfile(profileResult.data)
-      setWorks((worksResult.data || []).filter(w=>!w.work_authors?.length || w.work_authors.some(a=>a.profile_id===id)))
+      setWorks((worksResult.data || []).filter(w=>w.user_id===id || !w.work_authors?.length || w.work_authors.some(a=>a.profile_id===id)))
       setLoading(false)
     }
 
@@ -77,7 +77,7 @@ export default function UserProfile() {
         <div className="w-full lg:w-64 flex-shrink-0">
           <div className="bg-white rounded-xl shadow p-6 lg:sticky lg:top-6">
             {profile && <div className="mb-4"><ProfileAvatar url={profile.avatar_url} /></div>}
-            <h2 className="font-bold text-center text-lg mb-1">{profile?.full_name || "Noma'lum"}</h2>
+            <h2 className="font-bold text-center text-lg mb-1">{profile?.full_name || "Noma'lum"}<OrcidBadge id={profile?.verified_orcid}/></h2>
             {profile?.university && <p className="text-sm text-gray-500 text-center mb-1">{profile.university}</p>}
 
           </div>
