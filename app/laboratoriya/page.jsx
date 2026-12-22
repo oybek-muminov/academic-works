@@ -63,7 +63,9 @@ export default function Laboratory(){
    ])
    setAvailable(visible.map(x=>x.profile_id));profiles(users)
  },[])
+ const activeProject=useRef('')
  const refresh=useCallback(async(force=true)=>{
+   const id=activeProject.current
    const ticket=++sequence.current
    let data
    if(syncEnabled){
@@ -78,7 +80,7 @@ export default function Laboratory(){
    if(ticket!==sequence.current||data.unchanged)return
    revision.current=data.revision
    projects(data.projects);items(data.entries);ready(true)
- },[id])
+ },[])
  useEffect(()=>{
    let alive=true
    const sub=db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){user(null);router.replace('/login?next=laboratoriya')}})
@@ -87,7 +89,7 @@ export default function Laboratory(){
     if(!alive)return
     if(!me)return router.replace('/login?next=laboratoriya')
     const q=new URLSearchParams(location.search)
-    if(q.get('project')){select(q.get('project'));visit(q.get('member')||'')}
+    if(q.get('project')){activeProject.current=q.get('project');select(activeProject.current);visit(q.get('member')||'')}
     user(me.id)
    }
    init().catch(e=>warn(e.message))
@@ -106,7 +108,7 @@ export default function Laboratory(){
   const timer=setInterval(run,15000)
   document.addEventListener('visibilitychange',run)
   return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',run)}
- },[uid,refresh])
+ },[uid,refresh,id])
  useEffect(()=>{
   if(uid)directory().catch(e=>warn(e.message))
  },[uid,directory,editing,creating])
@@ -130,7 +132,7 @@ export default function Laboratory(){
    catch{warn('Saqlandi. Ro‘yxatni yangilang.')}
   }finally{saving.current=false;lock(false)}
  }
- function open(x){select(x);items([]);visit('');edit(false);warn('');setRetry(null)}
+ function open(x){activeProject.current=x;sequence.current++;revision.current=null;select(x);items([]);visit('');edit(false);warn('');setRetry(null)}
  async function upload(list,project,kind,body,source,finish=()=>{}){
   validate(list)
   const queue=makeBatch(list,project+'/'+uid+'/')
@@ -169,7 +171,7 @@ export default function Laboratory(){
    if(!p){switchTab(1);open(key)}
    async function finish(){
     if(start)await action('status',{id:key,status:'started'})
-    switchTab(start?0:group(p?.status||'draft'));open(key)
+    switchTab(start?0:group(p?.status||'draft'));if(p)open(key)
    }
    if(!p)await upload(fd.getAll('files').filter(f=>f.name),key,'file','',null,finish)
    else await finish()
