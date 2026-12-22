@@ -19,8 +19,12 @@ function pairRows(rows) {
 }
 
 export function namesInOrder(value) {
-  return (value || '').split(/[;\r\n]+/).flatMap(group => {
+  const groups = (value || '').split(/[;\r\n]+/).filter(g => g.trim())
+  return groups.flatMap(group => {
     const rows = group.split(',').map(clean).filter(Boolean).map(name => ({ name }))
+    // Explicit separators disambiguate "Karimov, Aziz; Salimova, Lola".
+    if (groups.length > 1 && rows.length === 2 && rows.every(r => /^\p{L}[\p{L}‘’ʻʼ'’-]+$/u.test(r.name)))
+      return [rows.map(r => r.name).join(', ')]
     return pairRows(rows).map(row => row.name)
   })
 }

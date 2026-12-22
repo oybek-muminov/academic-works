@@ -1,4 +1,4 @@
-import { normalizeDoi } from './works.js'
+import { normalizeDoi, isValidDoi } from './works.js'
 
 // ORCID iD ni "0000-0000-0000-0000" ko'rinishiga keltiradi.
 // To'liq havola (https://orcid.org/...), bo'sh joysiz yoki X bilan yozilgan
@@ -50,12 +50,13 @@ const looksSameTitle = (a, b) => {
   return left === right
 }
 
-// ORCID yozuvi saytdagi ish bilan bir xilmi: avval DOI, keyin sarlavha.
-export const matchesSiteWork = (orcidWork, siteWork) => {
-  const doi = normalizeDoi(orcidWork?.doi)
-  if (doi && normalizeDoi(siteWork?.doi) === doi) return true
-  return looksSameTitle(orcidWork?.title, siteWork?.title)
-}
+// Only an identifier can establish identity. Title similarity is advisory.
+export const matchesSiteWork = (incoming, existing) =>
+  isValidDoi(incoming?.doi) && normalizeDoi(incoming.doi) === normalizeDoi(existing?.doi)
+
+export const possibleDuplicate = (item, works) => works.some(work =>
+  (!isValidDoi(item.doi) || !isValidDoi(work.doi)) && looksSameTitle(item.title, work.title)
+)
 
 export const findSiteMatch = (orcidWork, siteWorks = []) =>
   siteWorks.find(siteWork => matchesSiteWork(orcidWork, siteWork)) || null

@@ -35,11 +35,10 @@ export default function Authors({ value, workId }) {
   return <ol className="mt-3 divide-y divide-gray-100 border-t border-gray-200 text-sm">
     {!names.length && <li className="py-3 text-gray-500">Mualliflar ko‘rsatilmagan</li>}
     {names.map((name, i) => {
-      const candidates = profiles.filter(p => matches(name, p.full_name))
-      const profile = links.length ? profiles.find(x=>x.id===links[i].profile_id) : candidates.length === 1 ? candidates[0] : null
+      const profile = links[i]?.profile_id && profiles.find(x=>x.id===links[i].profile_id)
       return <li key={i} className="py-3">
         {profile ? <Link href={'/user/' + profile.id} className="block text-blue-700 hover:underline">
-          {name}{links.length>0&&<OrcidBadge id={profile.verified_orcid}/>} {!links.length && <span className="text-xs text-gray-500">· Ehtimoliy moslik</span>}
+          {name}<OrcidBadge id={profile.verified_orcid}/>
           {profile.university && <span className="block text-xs text-gray-500">{profile.university}</span>}
         </Link> : name}
       </li>

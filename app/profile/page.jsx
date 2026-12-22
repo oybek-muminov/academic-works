@@ -10,10 +10,9 @@ import Mark from '../components/Mark'
 
 // Saqlashda chiqadigan xatolarni tushunarli ko'rinishga keltiradi.
 const saveErrorText = (err) => {
-  if (err.code === '23505') return 'Bu username allaqachon band'
-  if (err.code === '42501') return "Ruxsat yo'q: Supabase RLS sozlamasi to'sib turibdi (migratsiyani tekshiring)"
-  if (err.code === 'PGRST204') return "Bazada kerakli ustun yo'q — migratsiyani ishga tushiring"
-  return `Profil saqlanmadi: ${err.message || err.code || "noma'lum xato"}`
+  if (err.code === '23505') return 'Bu username allaqachon band.'
+  if (err.code === 'PGRST202') return 'Profilni saqlash xizmati hali yangilanmagan.'
+  return 'Profil saqlangani tasdiqlanmadi. Sahifani yangilab tekshiring.'
 }
 
 async function saveParticipation(id,enabled) {
@@ -41,6 +40,7 @@ export default function ProfilePage() {
   const [sent,setSent]=useState(false)
   const verified=verifiedOrcid(user)
   const [loading, setLoading] = useState(true)
+  const [readFailed,setReadFailed] = useState(false)
   const [saving, setSaving] = useState(false)
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')
@@ -56,10 +56,11 @@ export default function ProfilePage() {
       const user = await getCurrentUser()
       if (!user) { router.push('/login'); return }
       setUser(user)
-      const [{data},status]=await Promise.all([
+      const [{data,error:readError},status]=await Promise.all([
         supabase.from('profiles').select('full_name,university,username,orcid').eq('id',user.id).maybeSingle(),
         supabase.from('lab_availability').select('profile_id').eq('profile_id',user.id).maybeSingle()
       ])
+      if (readError) { setError('Profil yuklanmadi. Sahifani yangilang.'); setLoading(false); setReadFailed(true); return }
       if (data) { setHasProfile(true); setFullName(data.full_name || ''); setUniversity(data.university || ''); setUsername(data.username || '') }
 
 
@@ -102,42 +103,20 @@ export default function ProfilePage() {
     }
 
     setSaving(true)
-    const { error: profileError } = await supabase
-      .from('profiles')
-      .upsert({
-        id: user.id,
-        full_name: fullName.trim(),
-        university,
-        username: cleanUsername || null,
-        ...(verified?{orcid:verified}:{}),
+    try {
+      const {error} = await supabase.rpc('aw_save_profile', {
+        display_name: fullName.trim(), institution: university.trim(),
+        handle: cleanUsername || null,
+        join_lab: !hasProfile && availabilityLoaded ? visible : null
       })
-
-    if(!profileError && !hasProfile){
-      setHasProfile(true)
-      if (availabilityLoaded && visible) {
-        try { await saveParticipation(user.id,true) }
-        catch {
-          setVisible(false)
-          setAvailabilityError('Ishtirok saqlanmadi. Kalitni qayta yoqing.')
-        }
-      }
-    }
-    const loginResult = !user.email ? {error:profileError} : profileError
-      ? { error: profileError }
-      : cleanUsername
-        ? await supabase.from('profile_logins').upsert(
-            { user_id: user.id, username: cleanUsername, email: user.email },
-            { onConflict: 'user_id' }
-          )
-        : await supabase.from('profile_logins').delete().eq('user_id', user.id)
-
-    setSaving(false)
-
-    if (loginResult.error) {
-      setError(saveErrorText(loginResult.error))
+      if (error) throw error
+    } catch (err) {
+      setError(saveErrorText(err))
       return
+    } finally {
+      setSaving(false)
     }
-
+    setHasProfile(true)
     setUsername(cleanUsername)
     setSuccess(true)
     if(new URLSearchParams(location.search).get('initial')==='1')router.replace(new URLSearchParams(location.search).get('from')==='laboratoriya'?'/laboratoriya':'/dashboard')
@@ -178,11 +157,11 @@ export default function ProfilePage() {
           </div>
           <div>
             <label className="text-sm text-gray-600 mb-1 block">To&apos;liq ism *</label>
-            <input aria-label="To'liq ism" placeholder="Ism Familiya" value={fullName} disabled={syncing} onChange={e => setFullName(e.target.value)} className="w-full border rounded-lg p-3 outline-none focus:border-blue-500" />
+            <input aria-label="To'liq ism" placeholder="Ism Familiya" value={fullName} disabled={syncing||saving} onChange={e => setFullName(e.target.value)} className="w-full border rounded-lg p-3 outline-none focus:border-blue-500" />
           </div>
           <div>
             <label className="text-sm text-gray-600 mb-1 block">Universitet</label>
-            <input aria-label="Universitet" placeholder="Masalan: TATU, NUUz..." value={university} disabled={syncing} onChange={e => setUniversity(e.target.value)} className="w-full border rounded-lg p-3 outline-none focus:border-blue-500" />
+            <input aria-label="Universitet" placeholder="Masalan: TATU, NUUz..." value={university} disabled={syncing||saving} onChange={e => setUniversity(e.target.value)} className="w-full border rounded-lg p-3 outline-none focus:border-blue-500" />
           </div>
 
           <div>
@@ -215,14 +194,14 @@ export default function ProfilePage() {
             <input
               aria-label="Username"
               placeholder="masalan: oybek_mominov"
-              value={username}
+              value={username} disabled={saving}
               onChange={e => setUsername(e.target.value)}
               className="w-full border rounded-lg p-3 outline-none focus:border-blue-500"
             />
             <p className="text-xs text-gray-500 mt-1">{user?.email?'Kirishda email o‘rniga ishlatiladi.':'Username bilan kirish uchun emailni tasdiqlang, parol o‘rnating va profilni saqlang.'}</p>
           </div>
           {error && <p className="text-red-500 text-sm">{error}</p>}
-          <button onClick={handleSave} disabled={saving||changing||syncing} className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50">
+          <button onClick={handleSave} disabled={readFailed||saving||changing||syncing} className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50">
             {saving ? 'Saqlanmoqda...' : success ? 'Saqlandi!' : 'Saqlash'}
           </button>
           <div className="mt-6 pt-6 border-t">

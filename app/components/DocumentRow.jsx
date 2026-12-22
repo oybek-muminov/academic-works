@@ -3,11 +3,9 @@ import { useEffect, useState, useRef, useLayoutEffect } from "react";
 import { supabase } from "../lib/supabase";
 import Link from "next/link";
 import Eye from "./Eye";
-import { matches } from "./Authors";
 import { normalizeDoi, doiUrl, doiApiPath } from "../lib/works";
 import { openWorkFile } from "../lib/files";
 
-import { directory } from "./OrcidBadge";
 import { linkedAuthors, namesInOrder } from "../lib/authorNames";
 import "./Archive.css";
 export default function DocumentRow({ w, facets, orcid }) {
@@ -40,7 +38,6 @@ export default function DocumentRow({ w, facets, orcid }) {
 function DocumentCard({ w, facets, row, orcid, dismiss }) {
   const dialog = useRef(null),
     close = useRef(null);
-  const [profiles, setProfiles] = useState([]);
   const [links, setLinks] = useState([]);
   const [extra, setExtra] = useState(null);
   const workId = orcid ? w.match?.id : w.id;
@@ -69,9 +66,6 @@ function DocumentCard({ w, facets, row, orcid, dismiss }) {
   }, [detailsPath]);
   useEffect(() => {
     let live = true;
-    directory().then(({ data }) => {
-      if (live && data) setProfiles(data);
-    });
     if (workId)
       supabase
         .from("work_authors")
@@ -236,21 +230,12 @@ function DocumentCard({ w, facets, row, orcid, dismiss }) {
           {!!authors.length && (
             <div className="om-names">
               {authors.map(({ name, profile_id }, i) => {
-                const possible = profile_id
-                  ? []
-                  : profiles.filter((p) => matches(name, p.full_name));
-                const id =
-                  profile_id || (possible.length === 1 ? possible[0].id : null);
+                const id = profile_id;
                 return (
                   <span key={i}>
                     {i > 0 ? ", " : ""}
                     {id ? (
                       <Link
-                        title={
-                          profile_id
-                            ? name
-                            : "Ehtimoliy moslik · " + possible[0].full_name
-                        }
                         href={"/user/" + id}
                       >
                         {name}

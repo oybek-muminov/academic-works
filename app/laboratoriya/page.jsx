@@ -35,6 +35,7 @@ import {useState,useEffect,useCallback,useRef} from 'react'
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
 import {supabase as db,getCurrentUser} from '../lib/supabase'
+import {makeBatch,resumeBatch} from '../lib/uploadQueue'
 import {doiApiPath,normalizeDoi} from '../lib/works'
 import {namesInOrder,matches} from '../components/Authors'
 import './lab.css'
@@ -109,34 +110,69 @@ export default function Laboratory(){
  useEffect(()=>{
   if(uid)directory().catch(e=>warn(e.message))
  },[uid,directory,editing,creating])
+ const saving=useRef(false)
+ const [retry,setRetry]=useState(null)
+ const prompt=useRef(null)
+ useEffect(()=>{
+  if(retry&&!prompt.current?.open)prompt.current?.showModal()
+ },[retry])
  async function save(fn){
-  if(busy)return
+  if(saving.current)return
+  saving.current=true
   lock(true);warn('')
-  try{await fn();await refresh();inbox.send()}catch(e){warn(e.message||'Saqlanmadi')}finally{lock(false)}
+  try{
+   try{await fn()}
+   catch(e){
+    warn(e.message||'Amal tasdiqlanmadi.')
+    return
+   }
+   try{await refresh();await inbox.send()}
+   catch{warn('Saqlandi. Ro‘yxatni yangilang.')}
+  }finally{saving.current=false;lock(false)}
  }
- function open(x){select(x);items([]);visit('');edit(false);warn('')}
- async function upload(list,project,kind,body,source){
+ function open(x){select(x);items([]);visit('');edit(false);warn('');setRetry(null)}
+ async function upload(list,project,kind,body,source,finish=()=>{}){
   validate(list)
-  const batch=crypto.randomUUID()
-  for(const file of list){
-   const path=project+'/'+uid+'/'+crypto.randomUUID()+'.'+file.name.split('.').pop().toLowerCase()
-   await result(bucket.upload(path,file))
-   await action(source?'replace':'add',{id:project,kind,batch,path,filename:file.name,body,source})
+  const queue=makeBatch(list,project+'/'+uid+'/')
+  async function run(){
+   try{
+    await resumeBatch(queue,{
+     exists:async({path})=>{
+      const rows=await result(db.from('lab_entries').select('id').eq('project_id',project).eq('path',path).limit(1))
+      return rows.length>0
+     },
+     put:async({path,file})=>{
+      const {error}=await bucket.upload(path,file)
+      if(error&&Number(error.statusCode)!==409)throw error
+     },
+     attach:({file,batch,path})=>action(source?'replace':'add',{id:project,kind,batch,path,filename:file.name,body,source})
+    })
+   }catch(e){
+    setRetry({run,message:e.message})
+    return
+   }
+   setRetry(null)
+   await finish()
   }
+  await run()
  }
  function submit(e){
   e.preventDefault()
   const form=e.currentTarget,fd=new FormData(form),start=e.nativeEvent.submitter?.value==='start'
   save(async()=>{
+   if(!fd.get('title').trim())throw Error('Maqola nomini kiriting.')
    validate(fd.getAll('files').filter(f=>f.name))
    const members=fd.getAll('members')
    if((start||p&&p.status!=='draft')&&!members.length)throw Error('Boshqa ishtirokchini tanlang.')
    if(!p&&!id)throw Error('Ishni qayta oching')
-   const key=await action(p?'edit':'new',{id:p?.id,title:fd.get('title'),journal:fd.get('journal'),note:fd.get('note'),members})
+   const key=await action(p?'edit':'new',{id:p?.id,title:fd.get('title').trim(),journal:fd.get('journal').trim(),note:fd.get('note'),members})
    if(!p){switchTab(1);open(key)}
-   if(!p)await upload(fd.getAll('files').filter(f=>f.name),key,'file','')
-   if(start)await action('status',{id:key,status:'started'})
-   switchTab(start?0:group(p?.status||'draft'));open(key)
+   async function finish(){
+    if(start)await action('status',{id:key,status:'started'})
+    switchTab(start?0:group(p?.status||'draft'));open(key)
+   }
+   if(!p)await upload(fd.getAll('files').filter(f=>f.name),key,'file','',null,finish)
+   else await finish()
   })
  }
  const team=p?[p.owner_id,...p.members]:[]
@@ -186,17 +222,22 @@ export default function Laboratory(){
     <select name="to">{!lines.some(x=>x.kind==='shared'&&x.source_id===f.id)&&<option value="">Umumiy fayllarga qo‘shish</option>}{team.filter(u=>u!==uid).map(u=><option key={u} value={u}>{name(u)}ga uzatish</option>)}</select><input name="body" placeholder="Izoh"/><button>Ulashish</button></form></details>}
     </div></div>
   })}
-  {can&&<details className="add"><summary><Mark name="plus"/> Fayl qo‘shish</summary><form onSubmit={ev=>{ev.preventDefault();const form=ev.currentTarget,data=new FormData(form);save(async()=>{await upload(data.getAll('files'),id,kind,data.get('body'));form.reset();nextBatch(v=>v+1)})}}><Picker required key={batch}/><input name="body" placeholder="Qisqa izoh"/><button>Yuklash</button></form></details>}</section>
+  {can&&<details className="add"><summary><Mark name="plus"/> Fayl qo‘shish</summary><form onSubmit={ev=>{ev.preventDefault();const form=ev.currentTarget,data=new FormData(form);save(()=>upload(data.getAll('files'),id,kind,data.get('body'),null,()=>{form.reset();nextBatch(v=>v+1)}))}}><Picker required key={batch}/><input name="body" placeholder="Qisqa izoh"/><button>Yuklash</button></form></details>}</section>
  }
  function message(kind,target,label){
-  return <form className="compose" onSubmit={ev=>{ev.preventDefault();const form=ev.currentTarget;save(async()=>{await action('add',{id,kind,target,body:form.elements.body.value});form.reset()})}}><input required name="body" placeholder={label}/><button className="primary" aria-label="Yuborish"><Mark name="send"/></button></form>
+  return <form className="compose" onSubmit={ev=>{ev.preventDefault();const form=ev.currentTarget;if(!form.elements.body.value.trim())return warn('Matn kiriting.');save(async()=>{await action('add',{id,kind,target,body:form.elements.body.value.trim()});form.reset()})}}><input required name="body" placeholder={label}/><button className="primary" aria-label="Yuborish"><Mark name="send"/></button></form>
  }
  const wide=p&&!editing&&group(p.status)!==2
  const showTasks=mine||lines.some(x=>x.kind==='task'&&x.target===member)
  return <><header className="bg-[#24333f] text-white"><div className={'mx-auto flex max-w-[850px] items-center justify-between px-4 py-4'+(wide?' labWorkHeader':'')}>
  <Link href="/"><Mark name="back"/> Laboratoriya</Link><div className="flex items-center gap-2"><Bell inbox={inbox}/><Link href="/dashboard?from=laboratoriya">Hisob</Link></div></div></header>
  <main className={wide?'lab labWork':'lab'}><fieldset disabled={busy}>
- {error&&<p role="alert">{error}<button aria-label="Yopish" onClick={()=>warn("")}><Mark name="close"/></button></p>}
+ {retry&&<dialog ref={prompt} className="m-auto max-w-sm rounded-xl p-5 backdrop:bg-black/30" onCancel={e=>e.preventDefault()}>
+  <p className="break-words">{retry.message}</p>
+  <button className="primary" disabled={busy} onClick={()=>save(retry.run)}>Qayta urinish</button>
+  <button disabled={busy} onClick={()=>{setRetry(null);nextBatch(v=>v+1)}}>Yopish</button>
+ </dialog>}
+ {error&&<p style={{position:'fixed',top:16,left:'50%',transform:'translateX(-50%)',zIndex:100,width:'min(92vw,480px)'}} role="alert">{error}<button aria-label="Yopish" onClick={()=>warn("")}><Mark name="close"/></button></p>}
  {!uid||!loaded?'Yuklanmoqda…':<>
  {id&&<button onClick={()=>member?visit(''):editing&&p?edit(false):open('')}><Mark name="back"/> Ortga</button>}
  {editing||id==='new'?<form onSubmit={submit} key={id}><h1>{p?'Tahrirlash':'Yangi ish'}</h1>
@@ -240,6 +281,15 @@ export default function Laboratory(){
 function Publish({p,people,uid,save,done}){
  const [authors,set]=useState([{name:'',profile:''}])
  const [doi,change]=useState('')
+ const original=useRef(null)
+ function editDoi(value){
+  if(original.current&&normalizeDoi(value)!==normalizeDoi(doi)){
+   if(!window.confirm('Avvalgi DOI ma’lumotlari o‘rniga to‘ldirishdan oldingi ma’lumotlar qaytarilsinmi?'))return
+   rename(original.current.title);update(original.current.journal);set(original.current.authors)
+   original.current=null
+  }
+  change(value)
+ }
  const [title,rename]=useState(p.title),[journal,update]=useState(p.journal)
  function fill(){
   save(async()=>{
@@ -265,6 +315,11 @@ function Publish({p,people,uid,save,done}){
   e.preventDefault()
   const form=new FormData(e.currentTarget)
   const pdf=form.get('pdf')
+  if(doi.trim()&&!doiApiPath(doi))return window.alert('DOI raqamini tekshiring.')
+  if(!title.trim()||!journal.trim()||authors.some(a=>!a.name.trim()))return window.alert('Nom, jurnal va mualliflarni to‘ldiring.')
+  if(pdf.name&&!pdf.size)return window.alert('PDF bo‘sh.')
+  const ids=authors.map(a=>a.profile).filter(Boolean)
+  if(new Set(ids).size!==ids.length)return window.alert('Bitta profil ikki marta tanlangan.')
   if(!window.confirm('Mualliflar tartibi va profillarni tekshirdingizmi? Nashr omborda hammaga ochiq bo‘ladi.'))return
   save(async()=>{
    let url
@@ -275,13 +330,13 @@ function Publish({p,people,uid,save,done}){
     await result(store.upload(path,pdf))
     url=store.getPublicUrl(path).data.publicUrl
    }
-   await action('publish',{id:p.id,doi:normalizeDoi(doi),title,journal,authors,url,filename:pdf.name,citation:form.get('citation')})
+   await action('publish',{id:p.id,doi:normalizeDoi(doi),title:title.trim(),journal:journal.trim(),authors:authors.map(({name,profile})=>({name:name.trim(),profile})),url,filename:pdf.name,citation:form.get('citation')})
    publicWorksChanged()
    done()
   })
  }
  return <form onSubmit={submit}><h2>Nashr ma’lumotlari</h2>
- <input placeholder="DOI" value={doi} onChange={e=>change(e.target.value)}/>
+ <input placeholder="DOI" value={doi} onChange={e=>editDoi(e.target.value)}/>
  <button type="button" onClick={fill}>DOI orqali to‘ldirish</button>
  <input type="file" name="pdf" required={!doi.trim()} accept="application/pdf"/>
  <input required aria-label="Maqola nomi" value={title} onChange={e=>rename(e.target.value)}/>

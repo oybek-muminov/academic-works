@@ -41,7 +41,6 @@ export const normalizeDoi = (value) => {
     .trim()
     .replace(DOI_PREFIX, '')
     .replace(/^\/+/, '')
-    .replace(/\s+/g, '')
     .toLowerCase()
 }
 
@@ -61,15 +60,13 @@ export const doiApiPath = (value) => {
   return doi.split('/').map(encodeURIComponent).join('/')
 }
 
-// Faqat bir xil foydalanuvchi yuklagan haqiqiy dublikatlarni yashiradi.
+// DOI bo‘lmasa faqat aynan bir yozuvni takror ko‘rsatmaymiz.
 export const dedupeWorks = (works) => {
   const seen = new Set()
   return works.filter(work => {
-    const key = [
-      work.user_id,
-      (work.title || '').toLowerCase().trim(),
-      (work.authors || '').toLowerCase().trim(),
-    ].join('|')
+    const doi = normalizeDoi(work.doi)
+    const key = isValidDoi(doi) ? 'doi:' + doi : work.id ? 'id:' + work.id : null
+    if (!key) return true
     if (seen.has(key)) return false
     seen.add(key)
     return true

@@ -12,7 +12,7 @@ import { getSessionUser, supabase } from '../lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { CATEGORY_OPTIONS, doiApiPath, isValidDoi, normalizeDoi, categoryFromCrossrefType } from '../lib/works'
-import { categoryFromOrcidType, findSiteMatch, orcidUrl } from '../lib/orcid'
+import { categoryFromOrcidType, findSiteMatch, possibleDuplicate, orcidUrl } from '../lib/orcid'
 import { storagePath } from '../lib/filePath'
 import DocumentRow from '../components/DocumentRow'
 import dynamic from 'next/dynamic'
@@ -138,45 +138,61 @@ export default function AccountPage() {
     return data
   }
 
-  // DOI kiritilganda sarlavha, mualliflar va jurnalni Crossref'dan to'ldiradi.
-  const fillFromDoi = async (rawDoi = doi, { force = false } = {}) => {
-    const value = normalizeDoi(rawDoi)
+  const generation = useRef(0)
+  const manual = useRef(new Set())
+  const pending = useRef(null)
+  function changeDoi(raw) {
+    if (normalizeDoi(raw) !== normalizeDoi(doi)) {
+      generation.current++
+      pending.current = null
+      setDoiLoading(false)
+      if (!manual.current.has('title')) setTitle('')
+      if (!manual.current.has('authors')) setAuthors('')
+      if (!manual.current.has('category')) setCategoryId(1)
+      setJournal('')
+      setDoiYear(null)
+      lastHydratedDoi.current = ''
+    }
+    setDoi(raw)
+    setDoiMessage('')
+    setDoiError(false)
+  }
+
+  function fillFromDoi(force = false) {
+    const value = normalizeDoi(doi)
     if (!value) return
     if (!isValidDoi(value)) {
       setDoiError(true)
-      setDoiMessage("DOI noto'g'ri. Masalan: 10.1038/nature12373")
+      setDoiMessage('DOI noto‘g‘ri. Masalan, 10.1038/nature12373')
       return
     }
-    if (doiLoading) return
+    if (pending.current) return pending.current
     if (!force && lastHydratedDoi.current === value) return
-
-    setDoi(value)
+    const ticket = ++generation.current
     setDoiLoading(true)
-    setDoiMessage('')
     setDoiError(false)
-
-    try {
-      const data = await fetchDoiData(value)
-
-      const filled = []
-      if (data.title && !title.trim()) { setTitle(data.title); filled.push('sarlavha') }
-      if (data.authors && !authors.trim()) { setAuthors(data.authors); filled.push('mualliflar') }
-      if (data.journal) { setJournal(data.journal); filled.push('jurnal') }
-      const suggested = categoryFromCrossrefType(data.type)
-      if (categoryId === 1 && suggested) setCategoryId(suggested)
+    setDoiMessage('')
+    pending.current = fetchDoiData(value).then(data => {
+      if (ticket !== generation.current) return
+      if (!manual.current.has('title')) setTitle(data.title || '')
+      if (!manual.current.has('authors')) setAuthors(data.authors || '')
+      if (!manual.current.has('category')) setCategoryId(categoryFromCrossrefType(data.type) || 1)
+      setJournal(data.journal || '')
       setDoiYear(data.year || null)
       lastHydratedDoi.current = value
-      setDoiMessage(
-        filled.length
-          ? `Crossref'dan to'ldirildi: ${filled.join(', ')}.`
-          : "Ma'lumot olindi, lekin maydonlar allaqachon to'ldirilgan."
-      )
-    } catch (err) {
+      setDoiMessage('Crossref ma’lumotlari olindi.')
+      return data
+    }).catch(err => {
+      if (ticket !== generation.current) return
       setDoiError(true)
-      setDoiMessage(err.message)
-    } finally {
-      setDoiLoading(false)
-    }
+      setDoiMessage(err.message || 'Crossref javob bermadi.')
+    }).finally(() => {
+      if (ticket === generation.current) {
+        pending.current = null
+        setDoiLoading(false)
+      }
+    })
+    return pending.current
   }
 
   useEffect(() => {
@@ -204,6 +220,8 @@ export default function AccountPage() {
   const handleOrcidImport = async (item) => {
     if (!user) return { error: 'Avval tizimga kiring.' }
     if (!item?.title) return { error: 'Sarlavha topilmadi.' }
+    if (item.doi && !isValidDoi(item.doi)) return { error: 'Nashr DOI raqamini tekshiring.' }
+    if (possibleDuplicate(item, works) && !confirm('O‘xshash sarlavhali ish mavjud. Alohida qo‘shilsinmi?')) return {error:'Import bekor qilindi.'}
     if (findSiteMatch(item, works)) return { error: 'Bu ish allaqachon saytda bor.' }
 
     const { data, error: insertError } = await supabase
@@ -234,6 +252,10 @@ export default function AccountPage() {
   }
 
   const resetUploadForm = () => {
+    generation.current++
+    manual.current.clear()
+    pending.current = null
+    setDoiLoading(false)
     setTitle('')
     setDescription('')
     setAuthors('')
@@ -266,40 +288,22 @@ export default function AccountPage() {
     setUploading(true)
 
     try {
-      // DOI kiritilgan bo'lsa, bo'sh maydonlarni Crossref'dan avtomatik to'ldiramiz.
-      if (cleanDoi && (!finalTitle || !finalAuthors || !finalJournal)) {
-        if (!isValidDoi(cleanDoi)) {
-          setDoiError(true)
-          setDoiMessage("DOI noto'g'ri. Masalan: 10.1038/nature12373")
-          return
-        }
-
-        try {
-          const data = await fetchDoiData(cleanDoi)
-          finalTitle = finalTitle || (data.title || '').trim()
-          finalAuthors = finalAuthors || (data.authors || '').trim()
-          finalJournal = finalJournal || (data.journal || '').trim()
-          const suggested = categoryFromCrossrefType(data.type)
-          if (categoryId === 1 && suggested) finalCategory = suggested
-
-          setDoi(cleanDoi)
-          setTitle(finalTitle)
-          setAuthors(finalAuthors)
-          setJournal(finalJournal)
-          setCategoryId(finalCategory)
-          setDoiYear(data.year || null)
-          setDoiError(false)
-          setDoiMessage("Crossref'dan avtomatik to'ldirildi.")
-          lastHydratedDoi.current = cleanDoi
-        } catch (err) {
-          // Sarlavha qo'lda kiritilgan bo'lsa, DOI xatosiga qaramay davom etamiz.
-          if (!finalTitle) {
-            setDoiError(true)
-            setDoiMessage(err.message)
-            return
-          }
-        }
+      if (doi.trim() && !isValidDoi(cleanDoi)) {
+        setDoiError(true)
+        setDoiMessage('DOI raqamini tekshiring.')
+        return
       }
+      if (findSiteMatch({doi:cleanDoi}, works)) return alert('Bu DOI allaqachon hisobingizda bor.')
+      if (cleanDoi && (pending.current || lastHydratedDoi.current !== cleanDoi)) {
+        const data = await fillFromDoi()
+        if (!data) return
+        if (!manual.current.has('title')) finalTitle = (data.title || '').trim()
+        if (!manual.current.has('authors')) finalAuthors = (data.authors || '').trim()
+        if (!manual.current.has('category')) finalCategory = categoryFromCrossrefType(data.type) || 1
+        finalJournal = (data.journal || '').trim()
+      }
+      if (possibleDuplicate({title:finalTitle,doi:cleanDoi}, works) &&
+          !confirm('O‘xshash sarlavhali ish mavjud. Alohida saqlansinmi?')) return
 
       if (!finalTitle) {
         alert('Sarlavha kerak yoki DOI kiriting!')
@@ -310,12 +314,13 @@ export default function AccountPage() {
       let storedFileName = null
 
       if (file) {
+        if (!file.size || !/[.](pdf|docx?|jpe?g|png)$/i.test(file.name)) return alert('Bo‘sh fayl yoki noto‘g‘ri format.')
         if (file.size > MAX_FILE_MB * 1024 * 1024) {
           alert(`Fayl hajmi ${MAX_FILE_MB} MB dan oshmasligi kerak!`)
           return
         }
         const fileExt = file.name.split('.').pop() || 'bin'
-        const storageName = `${user.id}/${Date.now()}.${fileExt}`
+        const storageName = `${user.id}/${crypto.randomUUID()}.${fileExt}`
         const { error: uploadError } = await supabase.storage.from('works-files').upload(storageName, file)
         if (uploadError) {
           alert('Fayl yuklanmadi!')
@@ -350,6 +355,8 @@ export default function AccountPage() {
       setWorks(prev => [saved, ...prev.filter(w => w.id !== saved.id)])
       resetUploadForm()
       setShowForm(false)
+    } catch {
+      alert('Natija tasdiqlanmadi. Qayta yuklashdan oldin ro‘yxatni tekshiring.')
     } finally {
       setUploading(false)
     }
@@ -493,7 +500,7 @@ export default function AccountPage() {
         <>
         {controls}
         {showForm && (
-          <div className="bg-white rounded-xl shadow p-6 mb-6">
+          <fieldset disabled={uploading} className="bg-white rounded-xl shadow p-6 mb-6">
             <h3 className="font-semibold mb-4">Yangi ish yuklash</h3>
             <p className="text-sm text-green-500 mb-3">DOI raqamini kiriting va «Yuklash»ni bosing — sarlavha, mualliflar va jurnal o&apos;zi to&apos;ldiriladi. Fayl yuklash shart emas.</p>
             <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 p-3">
@@ -506,13 +513,13 @@ export default function AccountPage() {
                   aria-label="DOI"
                   placeholder="10.1038/nature12373"
                   value={doi}
-                  onChange={e => { setDoi(e.target.value); setDoiMessage(''); setDoiError(false) }}
+                  onChange={e => changeDoi(e.target.value)}
                   onBlur={() => { if (doi.trim()) fillFromDoi() }}
                   className="min-w-0 flex-1 rounded-lg border border-blue-200 bg-white p-2 text-sm outline-none focus:border-blue-500"
                 />
                 <button
                   type="button"
-                  onClick={() => fillFromDoi(doi, { force: true })}
+                  onClick={() => fillFromDoi(true)}
                   disabled={doiLoading || !doi.trim()}
                   className="whitespace-nowrap rounded-lg bg-blue-600 px-3 py-2 text-sm text-white transition hover:bg-blue-700 disabled:opacity-50"
                 >
@@ -536,7 +543,7 @@ export default function AccountPage() {
                 aria-label="Sarlavha"
                 placeholder="Sarlavha *"
                 value={title}
-                onChange={e => setTitle(e.target.value)}
+                onChange={e => { manual.current.add('title'); setTitle(e.target.value) }}
                 className="w-full border rounded-lg p-3 outline-none focus:border-blue-500"
               />
             </div>
@@ -546,11 +553,11 @@ export default function AccountPage() {
                 aria-label="Mualliflar"
                 placeholder="Mualliflar"
                 value={authors}
-                onChange={e => setAuthors(e.target.value)}
+                onChange={e => { manual.current.add('authors'); setAuthors(e.target.value) }}
                 className="w-full border rounded-lg p-3 outline-none focus:border-blue-500"
               />
             </div>
-            <select value={categoryId} onChange={e => setCategoryId(Number(e.target.value))} className="w-full border rounded-lg p-3 mb-3 outline-none focus:border-blue-500">
+            <select value={categoryId} onChange={e => { manual.current.add('category'); setCategoryId(Number(e.target.value)) }} className="w-full border rounded-lg p-3 mb-3 outline-none focus:border-blue-500">
               {CATEGORY_OPTIONS.map((cat, i) => <option key={cat} value={i + 1}>{cat}</option>)}
             </select>
             <div className="flex items-center justify-between border rounded-lg p-3 mb-3">
@@ -627,7 +634,7 @@ export default function AccountPage() {
               <button onClick={handleUpload} disabled={uploading} className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50">{uploading ? 'Yuklanmoqda...' : 'Yuklash'}</button>
               <button onClick={handleCancelUpload} className="bg-gray-200 text-gray-700 px-6 py-2 rounded-lg hover:bg-gray-300">Bekor</button>
             </div>
-          </div>
+          </fieldset>
         )}
         {!error && (works.length === 0 ? (
           <div className="bg-white rounded-xl shadow p-12 text-center text-gray-500">
