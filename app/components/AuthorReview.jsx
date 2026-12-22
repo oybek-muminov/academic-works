@@ -1,8 +1,8 @@
 'use client'
-import {useState} from 'react'
+import {useState,useRef,useEffect} from 'react'
 import {directory} from './OrcidBadge'
-import {matches} from './Authors'
-import {namesInOrder} from '../lib/authorNames'
+import {doiApiPath} from '../lib/works'
+import {namesInOrder,matches,reviewAuthors} from '../lib/authorNames'
 import {supabase} from '../lib/supabase'
 
 export default function AuthorReview({work}){
@@ -10,16 +10,24 @@ export default function AuthorReview({work}){
   const [rows,setRows]=useState(null)
   const [busy,lock]=useState(false)
   const [note,tell]=useState('')
+  const dialog=useRef(null)
+  const shown=!!rows
+  useEffect(()=>{
+    if(shown && !dialog.current?.open)dialog.current?.showModal()
+  },[shown])
   async function open(){
     lock(true);tell('')
     try{
-      const [profiles,links]=await Promise.all([
-        directory(),supabase.from('work_authors').select('position,name,profile_id').eq('work_id',work.id).order('position')
+      const path=doiApiPath(work.doi)
+      const [profiles,links,metadata]=await Promise.all([
+        directory(),supabase.from('work_authors').select('position,name,profile_id').eq('work_id',work.id).order('position'),
+        path ? fetch('/api/doi/'+path,{signal:AbortSignal.timeout(5000)})
+          .then(r=>r.ok?r.json():null).catch(()=>null) : null
       ])
       if(links.error||profiles.error)throw Error()
       setPeople(profiles.data)
       const list=links.data.length?links.data:namesInOrder(work.authors).map(name=>({name}))
-      setRows(list.map(x=>({...x,profile:x.profile_id||''})))
+      setRows(reviewAuthors(list,metadata?.contributors||[],profiles.data))
     }catch{tell('Mualliflar yuklanmadi. Qayta urining.')}
     finally{lock(false)}
   }
@@ -35,7 +43,9 @@ export default function AuthorReview({work}){
   }
   return <div className="mt-2 text-sm">
     {!rows&&<button disabled={busy} className="text-blue-700" onClick={open}>Mualliflarni tekshirish</button>}
-    {rows&&<div className="space-y-2 rounded-lg bg-slate-50 p-3">
+    {rows&&<dialog ref={dialog} aria-label="Mualliflarni tekshirish" onCancel={e=>{e.preventDefault();if(!busy)setRows(null)}}
+      className="m-auto w-[92vw] max-w-lg max-h-[85dvh] overflow-auto space-y-3 rounded-xl bg-white p-5 backdrop:bg-black/30">
+      <h2 className="font-semibold">Mualliflarni tekshirish</h2>
       {rows.map((r,i)=><label key={i} className="block">{i+1}. {r.name}
         <select className="block w-full max-w-full bg-white rounded border p-2" disabled={!!r.profile_id||busy} value={r.profile}
           onChange={e=>setRows(rows.map((v,k)=>k===i?{...v,profile:e.target.value}:v))}>
@@ -46,8 +56,9 @@ export default function AuthorReview({work}){
         </select>
       </label>)}
       {rows.some(x=>!x.profile_id&&x.profile)&&<button className="mr-3 text-blue-700" disabled={busy} onClick={save}>Tanlanganlarni bog‘lash</button>}
-      <button disabled={busy} onClick={()=>setRows(null)}>Yopish</button>
-    </div>}
-    <p role="status">{note}</p>
+      <button disabled={busy} onClick={()=>{setRows(null);tell('')}}>Yopish</button>
+      <p role="status">{note}</p>
+    </dialog>}
+    {!rows&&<p role="status">{note}</p>}
   </div>
 }

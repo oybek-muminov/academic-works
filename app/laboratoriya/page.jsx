@@ -5,13 +5,6 @@ import { publicWorksChanged } from '../lib/publicWorks'
 import Bell,{useInbox,useVisibleNotices} from '../components/Notifications'
 import Mark from '../components/Mark'
 const formats='.pdf,.docx,.jpg,.jpeg,.png,.webp,.gif'
-function validate(list){
- for(const file of list){
-  if(!/[.](pdf|docx|jpg|jpeg|png|webp|gif)$/i.test(file.name))throw Error(file.name+' — bu format qo‘llanmaydi. PDF, DOCX, JPG, PNG, WebP yoki GIF tanlang.')
-  if(file.size>20971520)throw Error(file.name+' — hajmi 20 MB dan oshgan.')
-  if(!file.size)throw Error(file.name+' — fayl bo‘sh.')
- }
-}
 function positionActions(panel){
  const rect=panel.previousElementSibling.getBoundingClientRect()
  const above=rect.top>window.innerHeight-rect.bottom && window.innerHeight-rect.bottom<340
@@ -35,9 +28,9 @@ import {useState,useEffect,useCallback,useRef} from 'react'
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
 import {supabase as db,getCurrentUser} from '../lib/supabase'
-import {makeBatch,resumeBatch} from '../lib/uploadQueue'
+import {makeBatch,resumeBatch,validate,discardRejected} from '../lib/uploadQueue'
 import {doiApiPath,normalizeDoi} from '../lib/works'
-import {namesInOrder,matches} from '../components/Authors'
+import {namesInOrder,publicationAuthors} from '../lib/authorNames'
 import './lab.css'
 
 const group=s=>s==='draft'?1:['submitted','accepted'].includes(s)?2:0
@@ -147,7 +140,18 @@ export default function Laboratory(){
       const {error}=await bucket.upload(path,file)
       if(error&&Number(error.statusCode)!==409)throw error
      },
-     attach:({file,batch,path})=>action(source?'replace':'add',{id:project,kind,batch,path,filename:file.name,body,source})
+     attach:async item=>{
+      const {file,batch,path}=item
+      try{
+       await action(source?'replace':'add',{id:project,kind,batch,path,filename:file.name,body,source})
+      }catch(error){
+       if(await discardRejected(bucket,path,error)){
+        item.uploaded=false
+        item.attempted=false
+       }
+       throw error
+      }
+     }
     })
    }catch(e){
     setRetry({run,message:e.message})
@@ -300,16 +304,13 @@ function Publish({p,people,uid,save,done}){
    const res=await fetch('/api/doi/'+path)
    const data=await res.json()
    if(!res.ok)throw Error('DOI topilmadi')
+   if(!window.confirm('Maqola ma’lumotlarini DOI bo‘yicha yangilaysizmi?'))return
+   original.current ||= {title,journal,authors}
    if(data.title)rename(data.title)
    if(data.journal)update(data.journal)
    if(data.authors){
     const rows=data.contributors?.length?data.contributors:namesInOrder(data.authors).map(name=>({name}))
-    set(rows.map(({name,orcid,authenticated})=>{
-     const exact=orcid&&people.find(person=>person.verified_orcid===orcid)
-     const possible=people.filter(person=>matches(name,person.full_name)&&(!orcid||!person.verified_orcid||person.verified_orcid===orcid))
-     if(exact&&authenticated&&rows.filter(r=>r.orcid===orcid).length===1)return {name,profile:exact.id}
-     return {name,profile:'',suggestion:exact||(possible.length===1?possible[0]:null)}
-    }))
+    set(publicationAuthors(rows,people))
    }
   })
  }
@@ -324,15 +325,20 @@ function Publish({p,people,uid,save,done}){
   if(new Set(ids).size!==ids.length)return window.alert('Bitta profil ikki marta tanlangan.')
   if(!window.confirm('Mualliflar tartibi va profillarni tekshirdingizmi? Nashr omborda hammaga ochiq bo‘ladi.'))return
   save(async()=>{
-   let url
+   let url, path
+   const store=db.storage.from('works-files')
    if(pdf.size){
     if(pdf.type!=='application/pdf'||pdf.size>20971520)throw Error('20 MB gacha PDF tanlang')
-    const store=db.storage.from('works-files')
-    const path=uid+'/'+crypto.randomUUID()+'.pdf'
+    path=uid+'/'+crypto.randomUUID()+'.pdf'
     await result(store.upload(path,pdf))
     url=store.getPublicUrl(path).data.publicUrl
    }
-   await action('publish',{id:p.id,doi:normalizeDoi(doi),title:title.trim(),journal:journal.trim(),authors:authors.map(({name,profile})=>({name:name.trim(),profile})),url,filename:pdf.name,citation:form.get('citation')})
+   try{
+    await action('publish',{id:p.id,doi:normalizeDoi(doi),title:title.trim(),journal:journal.trim(),authors:authors.map(({name,profile})=>({name:name.trim(),profile})),url,filename:pdf.name,citation:form.get('citation')})
+   }catch(error){
+    await discardRejected(store,path,error)
+    throw error
+   }
    publicWorksChanged()
    done()
   })

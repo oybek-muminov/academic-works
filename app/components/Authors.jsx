@@ -8,17 +8,7 @@ import { supabase } from '../lib/supabase'
 import { namesInOrder, linkedAuthors } from '../lib/authorNames'
 export { namesInOrder }
 
-const key = s => s.toLowerCase().replace(/[‘’ʻʼ'`]/g, '').replace(/mo?uminov|mominov/g, 'muminov')
-export function matches(name, full) {
-  if (!full) return false
-  if (key(name) === key(full)) return true
-  const parts = key(name).split(/\s*\.\s*/).filter(Boolean)
-  if (parts.length < 2 || parts[0].length > 3) return false
-  const words = key(full).trim().split(/\s+/)
-  const surname = parts.at(-1)
-  return (words[0] === surname && words[1]?.startsWith(parts[0])) ||
-    (words.slice(1).includes(surname) && words[0].startsWith(parts[0]))
-}
+export { matches } from '../lib/authorNames'
 
 export default function Authors({ value, workId }) {
   const [links, setLinks] = useState([])

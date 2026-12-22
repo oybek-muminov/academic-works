@@ -13,6 +13,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { CATEGORY_OPTIONS, doiApiPath, isValidDoi, normalizeDoi, categoryFromCrossrefType } from '../lib/works'
 import { categoryFromOrcidType, findSiteMatch, possibleDuplicate, orcidUrl } from '../lib/orcid'
+import { discardRejected } from '../lib/uploadQueue'
 import { storagePath } from '../lib/filePath'
 import DocumentRow from '../components/DocumentRow'
 import dynamic from 'next/dynamic'
@@ -346,8 +347,8 @@ export default function AccountPage() {
 
       if (insertError) {
         const path = storagePath(fileUrl)
-        if (path) await supabase.storage.from('works-files').remove([path])
-        alert('Ish bazaga saqlanmadi!')
+        await discardRejected(supabase.storage.from('works-files'), path, insertError)
+        alert(insertError.code === '23505' ? 'Bu ish allaqachon mavjud.' : 'Saqlash tasdiqlanmadi. Ro‘yxatni tekshiring.')
         return
       }
 

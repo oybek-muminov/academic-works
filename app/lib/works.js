@@ -72,3 +72,12 @@ export const dedupeWorks = (works) => {
     return true
   })
 }
+
+export function filterRow({w, facets}, selected, search) {
+  const term = search.trim().toLowerCase()
+  const found = matchesWork(w, {search}) ||
+    (w.type || '').toLowerCase().includes(term) ||
+    facets[1].join(' ').toLowerCase().includes(term)
+  return found && selected.every((values,index) =>
+    !values.length || values[index === 1 ? 'every' : 'some'](x => facets[index].includes(x)))
+}

@@ -3,7 +3,7 @@ import { useEffect, useState, useRef, useMemo } from "react";
 import { namesInOrder } from "../lib/authorNames";
 import {
   CATEGORIES,
-  matchesWork,
+  filterRow,
   visibleCategory,
   normalizeDoi,
   doiApiPath,
@@ -113,11 +113,11 @@ export function useWorkFilters(
   ]);
   const [extraYears, fetchingYears] = useDetails(
     yearPaths,
-    enabled && menu === 3,
+    enabled && (menu === 3 || selected[3].length > 0),
   );
   const [extraNames, fetchingNames] = useDetails(
     authorPaths,
-    enabled && menu === 1,
+    enabled && (menu === 1 || selected[1].length > 0),
   );
   useEffect(() => {
     if (!enabled) setMenu(-1);
@@ -149,20 +149,7 @@ export function useWorkFilters(
       ].map((v, i) => (i === 3 ? v.reverse() : v)),
     [rows],
   );
-  const filtered = rows.filter(
-    ({ w, facets }) =>
-      (matchesWork(w, { search }) ||
-        (w.type || "").toLowerCase().includes(search.trim().toLowerCase()) ||
-        facets[1]
-          .join(" ")
-          .toLowerCase()
-          .includes(search.trim().toLowerCase())) &&
-      selected.every(
-        (s, i) =>
-          !s.length ||
-          s[i === 1 ? "every" : "some"]((x) => facets[i].includes(x)),
-      ),
-  );
+  const filtered = rows.filter(row => filterRow(row, selected, search));
   useEffect(() => {
     if (menu < 0) return;
     function outside(e) {
